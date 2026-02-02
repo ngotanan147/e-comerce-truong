@@ -2,11 +2,22 @@
   "name": "e-commerce",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=22.12.0 <23",
+    "pnpm": ">=9.0.0 <10"
+  },
   "scripts": {
     "dev": "next dev",
+    "dev:all": "pnpm -r --parallel dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "check": "pnpm lint && pnpm typecheck && pnpm build",
+    "db:up": "docker compose -f infra/docker-compose.yml --env-file infra/.env up -d",
+    "db:down": "docker compose -f infra/docker-compose.yml --env-file infra/.env down",
+    "db:reset": "docker compose -f infra/docker-compose.yml --env-file infra/.env down -v"
   },
   "dependencies": {
     "next": "16.1.6",
@@ -14,14 +25,14 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
+    "@tailwindcss/postcss": "4.1.18",
+    "@types/node": "20.19.30",
+    "@types/react": "19.2.10",
+    "@types/react-dom": "19.2.3",
     "babel-plugin-react-compiler": "1.0.0",
-    "eslint": "^9",
+    "eslint": "9.39.2",
     "eslint-config-next": "16.1.6",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "tailwindcss": "4.1.18",
+    "typescript": "5.9.3"
   }
 }

@@ -1,0 +1,11 @@
+{
+  "name": "@epic/commerce",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node -e \"console.log('Commerce app not scaffolded yet. See apps/commerce/README.md.')\"",
+    "build": "node -e \"console.log('Commerce app not scaffolded yet.')\"",
+    "lint": "node -e \"console.log('Commerce app not scaffolded yet.')\"",
+    "typecheck": "node -e \"console.log('Commerce app not scaffolded yet.')\""
+  }
+}

@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EPIC 0 Monorepo Bootstrap
 
-## Getting Started
+This repo is a pnpm-workspaces monorepo. The storefront remains at the repo root, while Commerce (Medusa) and CMS (Strapi) are reserved under `apps/`.
 
-First, run the development server:
+## Prerequisites
+
+- Node.js (see `.nvmrc`)
+- pnpm via Corepack
+- Docker Desktop (for Postgres + Redis)
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+corepack enable
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy the infra env template:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp infra/.env.example infra/.env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+PowerShell alternative:
 
-## Learn More
+```powershell
+Copy-Item infra\.env.example infra\.env
+```
 
-To learn more about Next.js, take a look at the following resources:
+Start Postgres + Redis:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm db:up
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Run the storefront:
 
-## Deploy on Vercel
+```bash
+pnpm dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The storefront runs at `http://localhost:3000`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+- `pnpm dev` - storefront dev server
+- `pnpm dev:all` - run dev scripts for all workspaces
+- `pnpm db:up` / `pnpm db:down` / `pnpm db:reset` - manage local Postgres + Redis (`db:reset` removes volumes)
+- `pnpm check` - lint + typecheck + build
+
+## Workspaces
+
+- `apps/commerce` - placeholder for the Medusa backend
+- `apps/cms` - placeholder for the Strapi CMS
+
+## Scaffolding later
+
+When you are ready to add Medusa/Strapi:
+
+1. Scaffold each app into its target folder with the official CLI.
+2. Replace the placeholder `package.json`/`README.md` and update the `.env.example` files.
+3. Wire the apps to `infra/.env` values (Postgres + Redis).

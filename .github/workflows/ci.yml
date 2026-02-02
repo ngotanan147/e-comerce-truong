@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Enable corepack
+        run: corepack enable
+      - name: Install dependencies
+        run: node -e "const { existsSync } = require('fs'); const { execSync } = require('child_process'); const cmd = existsSync('pnpm-lock.yaml') ? 'pnpm install --frozen-lockfile' : 'pnpm install'; execSync(cmd, { stdio: 'inherit' });"
+      - name: Run checks
+        run: pnpm check
