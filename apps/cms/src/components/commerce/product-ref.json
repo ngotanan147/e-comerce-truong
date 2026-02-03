@@ -1,0 +1,32 @@
+{
+  "collectionName": "components_commerce_product_refs",
+  "info": {
+    "displayName": "Product Reference",
+    "description": "Reference to commerce products by handle or id"
+  },
+  "options": {},
+  "attributes": {
+    "product_handle": {
+      "type": "string",
+      "required": true
+    },
+    "product_id": {
+      "type": "string"
+    },
+    "labelOverride": {
+      "type": "string"
+    },
+    "imageOverride": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "order": {
+      "type": "integer",
+      "default": 0
+    }
+  }
+}

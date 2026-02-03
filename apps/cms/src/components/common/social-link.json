@@ -1,0 +1,32 @@
+{
+  "collectionName": "components_common_social_links",
+  "info": {
+    "displayName": "Social Link",
+    "description": "Social profile link"
+  },
+  "options": {},
+  "attributes": {
+    "platform": {
+      "type": "enumeration",
+      "enum": [
+        "facebook",
+        "instagram",
+        "x",
+        "tiktok",
+        "youtube",
+        "pinterest",
+        "linkedin",
+        "github",
+        "email",
+        "website"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "required": true
+    },
+    "label": {
+      "type": "string"
+    }
+  }
+}

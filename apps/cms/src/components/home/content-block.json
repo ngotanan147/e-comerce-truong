@@ -1,0 +1,38 @@
+{
+  "collectionName": "components_home_content_blocks",
+  "info": {
+    "displayName": "Content Block",
+    "description": "Text content section"
+  },
+  "options": {},
+  "attributes": {
+    "heading": {
+      "type": "string"
+    },
+    "body": {
+      "type": "blocks"
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "cta": {
+      "type": "component",
+      "repeatable": false,
+      "component": "common.link"
+    },
+    "layout": {
+      "type": "enumeration",
+      "enum": [
+        "text-left",
+        "text-right",
+        "stacked"
+      ],
+      "default": "text-left"
+    }
+  }
+}

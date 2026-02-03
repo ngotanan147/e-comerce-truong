@@ -1,0 +1,30 @@
+{
+  "collectionName": "components_home_featured_products",
+  "info": {
+    "displayName": "Featured Products",
+    "description": "Curated commerce product references"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "products": {
+      "type": "component",
+      "repeatable": true,
+      "component": "commerce.product-ref",
+      "required": true
+    },
+    "layout": {
+      "type": "enumeration",
+      "enum": [
+        "grid",
+        "carousel"
+      ],
+      "default": "grid"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "kind": "singleType",
+  "collectionName": "site_settings",
+  "info": {
+    "singularName": "site-setting",
+    "pluralName": "site-settings",
+    "displayName": "Site Settings",
+    "description": "Global site configuration"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "siteName": {
+      "type": "string",
+      "required": true
+    },
+    "logo": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "favicon": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "defaultSeo": {
+      "type": "component",
+      "repeatable": false,
+      "component": "common.seo"
+    },
+    "socialLinks": {
+      "type": "component",
+      "repeatable": true,
+      "component": "common.social-link"
+    },
+    "headerNav": {
+      "type": "component",
+      "repeatable": true,
+      "component": "common.nav-link"
+    },
+    "footerNav": {
+      "type": "component",
+      "repeatable": true,
+      "component": "common.nav-link"
+    },
+    "supportEmail": {
+      "type": "email"
+    },
+    "supportPhone": {
+      "type": "string"
+    },
+    "supportAddress": {
+      "type": "text"
+    },
+    "announcementEnabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "announcementText": {
+      "type": "text"
+    },
+    "announcementLink": {
+      "type": "component",
+      "repeatable": false,
+      "component": "common.link"
+    }
+  }
+}
