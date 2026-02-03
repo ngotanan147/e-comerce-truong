@@ -51,12 +51,27 @@ The storefront runs at `http://localhost:3000`.
 ## Workspaces
 
 - `apps/commerce` - placeholder for the Medusa backend
-- `apps/cms` - placeholder for the Strapi CMS
+- `apps/cms` - Strapi CMS (v5)
+
+## CMS (Strapi)
+
+Install dependencies at the repo root (once), then start the CMS:
+
+```bash
+pnpm install
+```
+
+```bash
+cd apps/cms
+pnpm develop
+```
+
+Admin UI: `http://localhost:1337/admin`
 
 ## Scaffolding later
 
-When you are ready to add Medusa/Strapi:
+When you are ready to add Medusa:
 
-1. Scaffold each app into its target folder with the official CLI.
+1. Scaffold the commerce app into its target folder with the official CLI.
 2. Replace the placeholder `package.json`/`README.md` and update the `.env.example` files.
-3. Wire the apps to `infra/.env` values (Postgres + Redis).
+3. Wire the app to `infra/.env` values (Postgres + Redis).

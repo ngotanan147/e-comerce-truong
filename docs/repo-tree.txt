@@ -1,0 +1,41 @@
+.
+|-- apps
+|   |-- cms
+|   |   |-- .env.example
+|   |   |-- package.json
+|   |   `-- README.md
+|   `-- commerce
+|       |-- .env.example
+|       |-- package.json
+|       `-- README.md
+|-- infra
+|   |-- .env
+|   |-- .env.example
+|   |-- docker-compose.yml
+|   `-- postgres
+|       `-- init
+|           `-- 01-create-dbs.sql
+|-- public
+|   |-- file.svg
+|   |-- globe.svg
+|   |-- next.svg
+|   |-- vercel.svg
+|   `-- window.svg
+|-- src
+|   `-- app
+|       |-- favicon.ico
+|       |-- globals.css
+|       |-- layout.tsx
+|       `-- page.tsx
+|-- docs
+|   |-- ai-context.md
+|   `-- repo-tree.txt
+|-- skills
+|-- .nvmrc
+|-- eslint.config.mjs
+|-- next.config.ts
+|-- package.json
+|-- pnpm-workspace.yaml
+|-- postcss.config.mjs
+|-- src_v2.zip
+`-- tsconfig.json

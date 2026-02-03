@@ -20,6 +20,14 @@
 # production
 /build
 
+# strapi (apps/cms)
+/apps/cms/.cache/
+/apps/cms/.tmp/
+/apps/cms/build/
+/apps/cms/dist/
+/apps/cms/public/uploads/
+/apps/cms/node_modules/
+
 # misc
 .DS_Store
 *.pem
