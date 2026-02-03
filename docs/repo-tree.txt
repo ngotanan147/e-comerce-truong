@@ -2,8 +2,41 @@
 |-- apps
 |   |-- cms
 |   |   |-- .env.example
+|   |   |-- .strapi
+|   |   |   `-- client
+|   |   |       |-- app.js
+|   |   |       `-- index.html
+|   |   |-- .strapi-updater.json
+|   |   |-- README.md
+|   |   |-- config
+|   |   |   |-- admin.ts
+|   |   |   |-- api.ts
+|   |   |   |-- database.ts
+|   |   |   |-- middlewares.ts
+|   |   |   |-- plugins.ts
+|   |   |   `-- server.ts
+|   |   |-- database
+|   |   |   `-- migrations
+|   |   |       `-- .gitkeep
+|   |   |-- favicon.png
 |   |   |-- package.json
-|   |   `-- README.md
+|   |   |-- public
+|   |   |   `-- robots.txt
+|   |   |-- src
+|   |   |   |-- admin
+|   |   |   |   |-- app.example.tsx
+|   |   |   |   |-- tsconfig.json
+|   |   |   |   `-- vite.config.example.ts
+|   |   |   |-- api
+|   |   |   |   `-- .gitkeep
+|   |   |   |-- extensions
+|   |   |   |   `-- .gitkeep
+|   |   |   `-- index.ts
+|   |   |-- tsconfig.json
+|   |   `-- types
+|   |       `-- generated
+|   |           |-- components.d.ts
+|   |           `-- contentTypes.d.ts
 |   `-- commerce
 |       |-- .env.example
 |       |-- package.json
@@ -32,10 +65,13 @@
 |   `-- repo-tree.txt
 |-- skills
 |-- .nvmrc
+|-- .pnpmfile.cjs
+|-- bundle.bat
 |-- eslint.config.mjs
 |-- next.config.ts
 |-- package.json
 |-- pnpm-workspace.yaml
 |-- postcss.config.mjs
-|-- src_v2.zip
-`-- tsconfig.json
+|-- src.zip
+|-- tsconfig.json
+`-- zip-exclude.txt

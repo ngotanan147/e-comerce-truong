@@ -1,43 +1,47 @@
 # Repo Context (ChatGPT Web)
 
 ## Overview
-- Repo type: pnpm workspace monorepo; storefront lives at repo root, placeholder workspaces under apps/ (README.md).
+- Repo type: pnpm workspace monorepo; storefront lives at repo root, Strapi CMS lives under apps/cms.
 - UI framework: Next.js App Router (src/app/).
 - Language: TypeScript + React (tsconfig.json, package.json).
 - Styling: Tailwind CSS v4 via PostCSS import (src/app/globals.css, postcss.config.mjs).
 
 ## Repo layout (top-level)
-- apps/ (workspace placeholders for commerce + CMS).
+- apps/ (commerce placeholder + Strapi CMS).
 - infra/ (local Postgres + Redis docker-compose and init SQL).
 - public/ (static assets for Next.js).
 - src/ (Next.js App Router source).
 - docs/ (repository documentation).
 - skills/ (local skill definitions for Codex).
+- bundle.bat (bundling helper script).
+- zip-exclude.txt (bundle exclude list).
 
 ## Stack & tooling
 ### Runtime / package manager
 - Node version file: 22.12.0 (.nvmrc).
 - Node engines: >=22.12.0 <23 (package.json).
+- CMS engines: node >=20.0.0 <=24.x.x (apps/cms/package.json).
 - Package manager: pnpm@9.0.0 (package.json).
 - Workspace config: pnpm-workspace.yaml (packages: apps/*).
+- pnpm hook: .pnpmfile.cjs (adds Windows esbuild platform dependency).
 
 ### Frameworks / libraries
 - next@16.1.6 (package.json).
-- react@19.2.3 (package.json).
-- react-dom@19.2.3 (package.json).
+- react@19.2.3 + react-dom@19.2.3 (package.json).
+- Strapi CMS: @strapi/strapi@5.34.0 (apps/cms/package.json).
+- Strapi plugins: @strapi/plugin-users-permissions and @strapi/plugin-cloud (apps/cms/package.json).
+- CMS UI libs: react@^18, react-dom@^18, react-router-dom, styled-components (apps/cms/package.json).
 
 ### Tooling / build
 - TypeScript 5.9.3 (package.json).
 - ESLint 9.39.2 + eslint-config-next (package.json, eslint.config.mjs).
 - Tailwind CSS 4.1.18 + @tailwindcss/postcss (package.json, postcss.config.mjs).
 - React Compiler: enabled (reactCompiler: true in next.config.ts).
-
-### Paths / aliases
-- TS path alias: @/* -> ./src/* (tsconfig.json).
+- Strapi scripts: develop/start/build/upgrade (apps/cms/package.json).
 
 ## Scripts (root package.json)
 - dev: `next dev`.
-- dev:all: `pnpm -r --parallel dev`.
+- dev:all: `pnpm -r --parallel dev` (runs workspace dev scripts, including CMS).
 - build: `next build`.
 - start: `next start`.
 - lint: `eslint`.
@@ -56,6 +60,9 @@
 - Providers (React context, global state, auth, etc.): Not found.
 - API routes (app/api or pages/api): Not found.
 - Axios or other API client setup: Not found.
+- Strapi entrypoint: apps/cms/src/index.ts.
+- Strapi configuration: apps/cms/config/*.ts (server, database, admin, middlewares).
+- Strapi admin app stubs: apps/cms/src/admin/* (example files).
 
 ## Router map (App Router)
 - / -> src/app/page.tsx.
@@ -67,6 +74,7 @@
 - Query keys pattern (e.g., React Query): Not found.
 - Local DB infra: docker-compose defines Postgres + Redis (infra/docker-compose.yml).
 - Postgres init SQL: infra/postgres/init/01-create-dbs.sql.
+- CMS database config: apps/cms/config/database.ts (defaults to sqlite at apps/cms/.tmp/data.db).
 
 ### Infra services
 - Postgres service: epic0-postgres (infra/docker-compose.yml).
@@ -89,7 +97,8 @@
 - App Router files live in src/app/.
 - Static assets live in public/.
 - Infra tooling lives in infra/ (docker-compose, env files, postgres init).
-- Workspace placeholders live in apps/commerce and apps/cms.
+- Commerce workspace placeholder lives in apps/commerce.
+- CMS app lives in apps/cms.
 
 ### Concrete examples
 - Root layout: src/app/layout.tsx.
@@ -97,8 +106,9 @@
 - Global styles: src/app/globals.css.
 - Docker Compose: infra/docker-compose.yml.
 - Postgres init: infra/postgres/init/01-create-dbs.sql.
-- Placeholder commerce app: apps/commerce/README.md.
-- Placeholder CMS app: apps/cms/README.md.
+- Commerce placeholder: apps/commerce/README.md.
+- CMS entrypoint: apps/cms/src/index.ts.
+- CMS config: apps/cms/config/server.ts.
 
 ## Public assets
 - public/file.svg.
@@ -111,7 +121,8 @@
 ### Env files
 - infra/.env.example (template) and infra/.env (used by db scripts).
 - apps/commerce/.env.example (placeholder, no vars).
-- apps/cms/.env.example (placeholder, no vars).
+- apps/cms/.env.example (Strapi host/port/keys).
+- apps/cms/.env (local CMS env file, if present).
 
 ### Env var names (from infra/.env.example)
 - POSTGRES_PORT
@@ -122,17 +133,30 @@
 - REDIS_PORT
 - REDIS_HOST
 
+### Env var names (from apps/cms/.env.example)
+- HOST
+- PORT
+- APP_KEYS
+- API_TOKEN_SALT
+- ADMIN_JWT_SECRET
+- TRANSFER_TOKEN_SALT
+- JWT_SECRET
+- ENCRYPTION_KEY
+
 ### Config files
 - next.config.ts (Next config; reactCompiler enabled).
 - tsconfig.json (TypeScript config + @/* path alias).
 - eslint.config.mjs (ESLint config for Next).
 - postcss.config.mjs (Tailwind postcss plugin).
 - pnpm-workspace.yaml (workspace packages).
+- .pnpmfile.cjs (pnpm hook for Windows esbuild).
 - .nvmrc (Node version).
+- apps/cms/config/*.ts (Strapi server, db, admin, middleware config).
+- apps/cms/tsconfig.json (Strapi TS config).
 
 ## Workspace notes
 - apps/commerce: placeholder package; scripts print scaffold reminder (apps/commerce/package.json).
-- apps/cms: placeholder package; scripts print scaffold reminder (apps/cms/package.json).
+- apps/cms: Strapi CMS app with Strapi CLI scripts (apps/cms/package.json).
 
 ## Testing / linting
 - Test script: Not found in root package.json.
@@ -155,9 +179,7 @@
 - pnpm db:reset
 
 ## Known sharp edges / gotchas
-- apps/commerce and apps/cms are placeholders only (apps/*/package.json, README.md).
-- Only a single route currently exists: / (src/app/page.tsx).
-- No data/state layer or API client conventions present yet.
-- Tailwind v4 is configured via @import with no tailwind.config file present.
+- apps/commerce is still a placeholder workspace; apps/cms is a full Strapi app.
+- Storefront uses React 19, CMS uses React 18 (separate dependency trees).
+- Strapi defaults to sqlite stored at apps/cms/.tmp/data.db unless DATABASE_* envs are set.
 - Both pnpm-lock.yaml and package-lock.json exist at repo root; avoid updating the wrong lockfile.
-- src_v2.zip exists at repo root; contents not inspected (src_v2.zip).
