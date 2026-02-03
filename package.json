@@ -12,9 +12,15 @@
     "dev:all": "pnpm -r --parallel dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck && pnpm build",
+
+    "lint:all": "pnpm -r lint",
+    "typecheck:all": "pnpm -r typecheck",
+    "build:all": "pnpm -r build",
+    "check:all": "pnpm -r check",
+
     "db:up": "docker compose -f infra/docker-compose.yml --env-file infra/.env up -d",
     "db:down": "docker compose -f infra/docker-compose.yml --env-file infra/.env down",
     "db:reset": "docker compose -f infra/docker-compose.yml --env-file infra/.env down -v"
