@@ -8,9 +8,8 @@ coverage
 .git
 *.log
 *.tsbuildinfo
-.env
-.env.*
 .github
 .idea
 apps/*/.next
 apps/*/node_modules
+.agents

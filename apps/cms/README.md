@@ -32,6 +32,38 @@ npm run build
 yarn build
 ```
 
+## Upload provider (dev vs production)
+
+Local dev uses Strapi's default local upload provider, storing files under `public/uploads`.
+
+Production can be configured to use S3 or an S3-compatible provider via env vars in `config/env/production/plugins.ts`.
+Set `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` (or `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`).
+For S3-compatible providers, also set `S3_ENDPOINT`.
+If you serve assets from a CDN, set `S3_BASE_URL` to the public CDN origin and add that origin to `CSP_MEDIA_HOSTS`.
+
+The production CSP allowlist is in `config/env/production/middlewares.ts` and uses `CSP_MEDIA_HOSTS` to permit external
+media previews in the Admin.
+
+## Seeding MVP content
+
+To seed the CMS with the MVP dataset (site settings, home page, banners, and static pages), set `SEED_MVP=true` and start
+Strapi. Seeding is idempotent and will not create duplicates. By default it will skip updating existing entries; set
+`SEED_MVP_ALLOW_UPDATE=true` to update existing seeded records.
+
+Optional: Provide `SEED_FEATURED_PRODUCT_HANDLES` as a comma-separated list to control the featured product handles.
+
+Example (dev):
+
+```
+SEED_MVP=true pnpm develop
+```
+
+Example (production):
+
+```
+SEED_MVP=true NODE_ENV=production pnpm build && pnpm start
+```
+
 ## ⚙️ Deployment
 
 Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
