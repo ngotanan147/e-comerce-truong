@@ -50,8 +50,43 @@ The storefront runs at `http://localhost:3000`.
 
 ## Workspaces
 
-- `apps/commerce` - placeholder for the Medusa backend
+- `apps/commerce` - Medusa commerce backend (v2)
 - `apps/cms` - Strapi CMS (v5)
+
+## Commerce (Medusa)
+
+Install dependencies at the repo root (once), then:
+
+```bash
+pnpm db:up
+```
+
+Create a local env file for Medusa:
+
+```powershell
+Copy-Item apps\commerce\.env.template apps\commerce\.env
+```
+
+Set `DATABASE_URL` (and CORS) in `apps/commerce/.env`, then run the initial DB setup:
+
+```bash
+cd apps/commerce
+pnpm exec medusa db:setup
+```
+
+Start the Medusa server:
+
+```bash
+pnpm dev
+```
+
+Create an admin user (first time only):
+
+```bash
+pnpm exec medusa user -e admin@example.com -p "StrongPassword123!"
+```
+
+Admin UI: `http://localhost:9000` (default; confirm in startup logs).
 
 ## CMS (Strapi)
 
@@ -68,10 +103,4 @@ pnpm develop
 
 Admin UI: `http://localhost:1337/admin`
 
-## Scaffolding later
-
-When you are ready to add Medusa:
-
-1. Scaffold the commerce app into its target folder with the official CLI.
-2. Replace the placeholder `package.json`/`README.md` and update the `.env.example` files.
-3. Wire the app to `infra/.env` values (Postgres + Redis).
+For more details, see `docs/commerce.md`.

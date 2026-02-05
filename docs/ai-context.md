@@ -1,13 +1,14 @@
 # Repo Context (ChatGPT Web)
 
 ## Overview
-- Repo type: pnpm workspace monorepo; storefront lives at repo root, Strapi CMS lives under apps/cms.
+- Repo type: pnpm workspace monorepo; storefront lives at repo root, Medusa commerce backend under apps/commerce, Strapi CMS under apps/cms.
 - UI framework: Next.js App Router (src/app/).
 - Language: TypeScript + React (tsconfig.json, package.json).
 - Styling: Tailwind CSS v4 via PostCSS import (src/app/globals.css, postcss.config.mjs).
 
 ## Repo layout (top-level)
-- apps/ (commerce placeholder + Strapi CMS).
+- apps/ (Medusa commerce backend + Strapi CMS).
+- .config/ (local CLI configs; includes Medusa CLI config if generated).
 - infra/ (local Postgres + Redis docker-compose and init SQL).
 - public/ (static assets for Next.js).
 - src/ (Next.js App Router source).
@@ -28,9 +29,11 @@
 ### Frameworks / libraries
 - next@16.1.6 (package.json).
 - react@19.2.3 + react-dom@19.2.3 (package.json).
+- Medusa backend: @medusajs/* 2.13.1 (apps/commerce/package.json).
 - Strapi CMS: @strapi/strapi@5.34.0 (apps/cms/package.json).
 - Strapi plugins: @strapi/plugin-users-permissions and @strapi/plugin-cloud (apps/cms/package.json).
 - CMS UI libs: react@^18, react-dom@^18, react-router-dom, styled-components (apps/cms/package.json).
+- Commerce admin UI libs: react@^18, react-dom@^18 (apps/commerce/package.json).
 
 ### Tooling / build
 - TypeScript 5.9.3 (package.json).
@@ -38,6 +41,7 @@
 - Tailwind CSS 4.1.18 + @tailwindcss/postcss (package.json, postcss.config.mjs).
 - React Compiler: enabled (reactCompiler: true in next.config.ts).
 - Strapi scripts: develop/start/build/upgrade (apps/cms/package.json).
+- Medusa scripts: dev/start/build/seed (apps/commerce/package.json).
 
 ## Scripts (root package.json)
 - dev: `next dev`.
@@ -63,6 +67,8 @@
 - Strapi entrypoint: apps/cms/src/index.ts.
 - Strapi configuration: apps/cms/config/*.ts (server, database, admin, middlewares).
 - Strapi admin app stubs: apps/cms/src/admin/* (example files).
+- Medusa config: apps/commerce/medusa-config.ts.
+- Medusa seed script: apps/commerce/src/scripts/seed.ts.
 
 ## Router map (App Router)
 - / -> src/app/page.tsx.
@@ -75,6 +81,7 @@
 - Local DB infra: docker-compose defines Postgres + Redis (infra/docker-compose.yml).
 - Postgres init SQL: infra/postgres/init/01-create-dbs.sql.
 - CMS database config: apps/cms/config/database.ts (defaults to sqlite at apps/cms/.tmp/data.db).
+- Medusa database config: apps/commerce/medusa-config.ts (DATABASE_URL via env).
 
 ### Infra services
 - Postgres service: epic0-postgres (infra/docker-compose.yml).
@@ -97,7 +104,7 @@
 - App Router files live in src/app/.
 - Static assets live in public/.
 - Infra tooling lives in infra/ (docker-compose, env files, postgres init).
-- Commerce workspace placeholder lives in apps/commerce.
+- Commerce app lives in apps/commerce.
 - CMS app lives in apps/cms.
 
 ### Concrete examples
@@ -106,7 +113,7 @@
 - Global styles: src/app/globals.css.
 - Docker Compose: infra/docker-compose.yml.
 - Postgres init: infra/postgres/init/01-create-dbs.sql.
-- Commerce placeholder: apps/commerce/README.md.
+- Commerce config: apps/commerce/medusa-config.ts.
 - CMS entrypoint: apps/cms/src/index.ts.
 - CMS config: apps/cms/config/server.ts.
 
@@ -120,7 +127,9 @@
 ## Env & config
 ### Env files
 - infra/.env.example (template) and infra/.env (used by db scripts).
-- apps/commerce/.env.example (placeholder, no vars).
+- apps/commerce/.env.template (Medusa env template).
+- apps/commerce/.env (local Medusa env; gitignored).
+- apps/commerce/.env.test (Medusa test env).
 - apps/cms/.env.example (Strapi host/port/keys).
 - apps/cms/.env (local CMS env file, if present).
 
@@ -143,6 +152,16 @@
 - JWT_SECRET
 - ENCRYPTION_KEY
 
+### Env var names (from apps/commerce/.env.template)
+- STORE_CORS
+- ADMIN_CORS
+- AUTH_CORS
+- REDIS_URL
+- JWT_SECRET
+- COOKIE_SECRET
+- DATABASE_URL
+- DB_NAME
+
 ### Config files
 - next.config.ts (Next config; reactCompiler enabled).
 - tsconfig.json (TypeScript config + @/* path alias).
@@ -151,11 +170,14 @@
 - pnpm-workspace.yaml (workspace packages).
 - .pnpmfile.cjs (pnpm hook for Windows esbuild).
 - .nvmrc (Node version).
+- apps/commerce/medusa-config.ts (Medusa config).
+- apps/commerce/tsconfig.json (Medusa TS config).
+- apps/commerce/jest.config.js (Medusa test config).
 - apps/cms/config/*.ts (Strapi server, db, admin, middleware config).
 - apps/cms/tsconfig.json (Strapi TS config).
 
 ## Workspace notes
-- apps/commerce: placeholder package; scripts print scaffold reminder (apps/commerce/package.json).
+- apps/commerce: Medusa backend (apps/commerce/package.json).
 - apps/cms: Strapi CMS app with Strapi CLI scripts (apps/cms/package.json).
 
 ## Testing / linting
@@ -179,7 +201,9 @@
 - pnpm db:reset
 
 ## Known sharp edges / gotchas
-- apps/commerce is still a placeholder workspace; apps/cms is a full Strapi app.
+- Medusa requires DB migrations (`pnpm exec medusa db:setup`) before first run.
+- infra Postgres port defaults to 5433 in infra/.env; ensure DATABASE_URL matches.
 - Storefront uses React 19, CMS uses React 18 (separate dependency trees).
+- Medusa admin uses React 18 (separate dependency tree from storefront).
 - Strapi defaults to sqlite stored at apps/cms/.tmp/data.db unless DATABASE_* envs are set.
 - Both pnpm-lock.yaml and package-lock.json exist at repo root; avoid updating the wrong lockfile.

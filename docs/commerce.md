@@ -1,0 +1,97 @@
+# Commerce (Medusa)
+
+## Overview
+Medusa is scaffolded in `apps/commerce` and runs as the commerce backend for this monorepo.
+
+## Prerequisites
+- Node.js `22.12.0` (see `.nvmrc`).
+- pnpm (see root `package.json`).
+- Docker Desktop for local Postgres + Redis (`infra/docker-compose.yml`).
+
+## Local Setup
+Start local infra:
+
+```bash
+pnpm db:up
+```
+
+Create a local env file:
+
+```powershell
+Copy-Item apps\commerce\.env.template apps\commerce\.env
+```
+
+Set `DATABASE_URL` (match `infra/.env`, default Postgres port is `5433`):
+
+```
+DATABASE_URL=postgres://postgres:postgres@localhost:5433/medusa
+```
+
+Run migrations and link sync:
+
+```bash
+cd apps/commerce
+pnpm exec medusa db:setup
+```
+
+Start the server:
+
+```bash
+pnpm dev
+```
+
+Create an admin user (first time):
+
+```bash
+pnpm exec medusa user -e admin@example.com -p "StrongPassword123!"
+```
+
+Admin UI (default): `http://localhost:9000` (confirm in startup logs).
+
+## Environment Variables (apps/commerce/.env)
+- `DATABASE_URL` (required).
+- `STORE_CORS` (add `http://localhost:3000` for the storefront).
+- `ADMIN_CORS` (default includes `http://localhost:9000`).
+- `AUTH_CORS` (add `http://localhost:3000` if storefront needs auth).
+- `REDIS_URL` (optional; without it Medusa uses a fake Redis instance).
+- `JWT_SECRET` and `COOKIE_SECRET` (required for auth/session).
+- `DB_NAME` (written by `medusa db:setup`).
+
+## Product Images / File Storage
+Medusa's File Module is configured via `FILE_STORAGE_PROVIDER`. When unset, Medusa uses its default module configuration.
+
+### Local (dev)
+- `FILE_STORAGE_PROVIDER=local`
+- `LOCAL_FILE_URL=http://localhost:9000/static` (base URL used by the local file provider)
+- `LOCAL_FILE_UPLOAD_DIR` / `LOCAL_FILE_PRIVATE_UPLOAD_DIR` (optional overrides)
+
+Local files are written under `apps/commerce/static` (Medusa runs with `apps/commerce` as the working directory). The local provider builds URLs off `LOCAL_FILE_URL`, so make sure it includes `/static`.
+
+### S3-compatible (prod stub)
+- `FILE_STORAGE_PROVIDER=s3`
+- `S3_BUCKET` (required)
+- `S3_REGION` (required)
+- `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (required for access-key auth)
+- `S3_ENDPOINT` (optional, required for MinIO/DO Spaces)
+- `S3_BASE_URL` (required, public base URL or CDN for uploaded files)
+
+If you need private assets or signed URLs, additional backend logic is required (not present in this repo).
+
+### Storefront image allowlist (Next.js)
+The storefront uses `next/image`. Remote images must be allowlisted in `next.config.ts`.
+- Local dev is pre-allowlisted for `http://localhost:9000/static/**` and `http://127.0.0.1:9000/static/**`.
+- For S3/CDN, set `NEXT_PUBLIC_IMAGE_HOST` (hostname only), `NEXT_PUBLIC_IMAGE_PROTOCOL` (defaults to `https`), and `NEXT_PUBLIC_IMAGE_PORT` (optional).
+
+### CORS/CSP notes
+- There is no CSP or custom headers configured in this repo.
+- Ensure your bucket/CDN allows `GET` from storefront and admin origins.
+
+## Storefront Integration
+The storefront runs at `http://localhost:3000`. Add that origin to `STORE_CORS` and `AUTH_CORS` in `apps/commerce/.env` so the storefront can call the Commerce API.
+
+## Store API Contract
+See `docs/commerce/store-api-contract.md` for the Medusa Store API product/variant contract (endpoints, fields, and variant selection notes). The contract is based on official Medusa v2 docs because the repo does not include Store API behavior.
+
+## Troubleshooting
+- If you see `relation "...\" does not exist`, run `pnpm exec medusa db:setup` (or `db:migrate` + `db:sync-links`).
+- If you see `redisUrl not found`, set `REDIS_URL=redis://localhost:6379` and ensure Redis is running.

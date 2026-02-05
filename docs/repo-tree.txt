@@ -1,4 +1,7 @@
 .
+|-- .config
+|   `-- medusa
+|       `-- config.json
 |-- apps
 |   |-- cms
 |   |   |-- .env.example
@@ -38,9 +41,57 @@
 |   |           |-- components.d.ts
 |   |           `-- contentTypes.d.ts
 |   `-- commerce
-|       |-- .env.example
+|       |-- .env
+|       |-- .env.template
+|       |-- .env.test
+|       |-- .gitignore
+|       |-- .medusa
+|       |   |-- client
+|       |   `-- types
+|       |-- .npmrc
+|       |-- .vscode
+|       |   `-- settings.json
+|       |-- .yarnrc.yml
+|       |-- README.md
+|       |-- instrumentation.ts
+|       |-- integration-tests
+|       |   |-- http
+|       |   |   |-- README.md
+|       |   |   `-- health.spec.ts
+|       |   `-- setup.js
+|       |-- jest.config.js
+|       |-- medusa-config.ts
 |       |-- package.json
-|       `-- README.md
+|       |-- src
+|       |   |-- admin
+|       |   |   |-- README.md
+|       |   |   |-- i18n
+|       |   |   |   |-- README.md
+|       |   |   |   `-- index.ts
+|       |   |   |-- tsconfig.json
+|       |   |   `-- vite-env.d.ts
+|       |   |-- api
+|       |   |   |-- README.md
+|       |   |   |-- admin
+|       |   |   |   `-- custom
+|       |   |   |       `-- route.ts
+|       |   |   `-- store
+|       |   |       `-- custom
+|       |   |           `-- route.ts
+|       |   |-- jobs
+|       |   |   `-- README.md
+|       |   |-- links
+|       |   |   `-- README.md
+|       |   |-- modules
+|       |   |   `-- README.md
+|       |   |-- scripts
+|       |   |   |-- README.md
+|       |   |   `-- seed.ts
+|       |   |-- subscribers
+|       |   |   `-- README.md
+|       |   `-- workflows
+|       |       `-- README.md
+|       `-- tsconfig.json
 |-- infra
 |   |-- .env
 |   |-- .env.example
@@ -62,7 +113,10 @@
 |       `-- page.tsx
 |-- docs
 |   |-- ai-context.md
-|   `-- repo-tree.txt
+|   |-- commerce.md
+|   |-- repo-tree.txt
+|   `-- cms
+|       `-- storefront-api-contract.md
 |-- skills
 |-- .nvmrc
 |-- .pnpmfile.cjs
