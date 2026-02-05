@@ -7,6 +7,8 @@
     sans-serif;
   --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 
   /* Typography scale */
   --text-xs: 0.75rem;
@@ -36,14 +38,6 @@
   --space-24: 6rem;
 
   --max-content: 72rem;
-}
-
-/* noinspection CssUnknownAtRule */
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
