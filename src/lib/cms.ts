@@ -45,13 +45,21 @@ const fetchCms = async <T>(
     headers.Authorization = `Bearer ${cmsApiToken}`;
   }
 
-  const response = await fetch(url, { cache: "no-store", headers });
-  if (!response.ok) {
-    console.warn(`[cms] Request failed: ${response.status} ${response.statusText}`);
+  try {
+    const response = await fetch(url, { cache: "no-store", headers });
+    if (!response.ok) {
+      console.warn(
+        `[cms] Request failed (${url}): ${response.status} ${response.statusText}`
+      );
+      return null;
+    }
+
+    return (await response.json()) as T;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[cms] Request error (${url}): ${message}`);
     return null;
   }
-
-  return (await response.json()) as T;
 };
 
 export const getHomePage = async <T>() => {

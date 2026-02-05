@@ -89,6 +89,18 @@ The storefront uses `next/image`. Remote images must be allowlisted in `next.con
 ## Storefront Integration
 The storefront runs at `http://localhost:3000`. Add that origin to `STORE_CORS` and `AUTH_CORS` in `apps/commerce/.env` so the storefront can call the Commerce API.
 
+## Storefront CMS Integration
+The storefront homepage can render without CMS content. When the CMS is unavailable, the homepage shows a safe fallback state and logs a warning.
+
+CMS environment variables (storefront):
+- `CMS_BASE_URL`: Base origin for Strapi (default `http://localhost:1337`). The storefront appends `/api`. If you see `ECONNREFUSED ::1:1337`, set this to `http://127.0.0.1:1337`.
+- `NEXT_PUBLIC_CMS_URL`: Public fallback for the base origin when `CMS_BASE_URL` is not set.
+- `CMS_API_TOKEN`: Optional bearer token for authenticated CMS requests.
+
+Running the CMS locally:
+- `pnpm --filter cms dev`
+- `pnpm dev:all` (runs storefront + CMS together)
+
 ## Store API Contract
 See `docs/commerce/store-api-contract.md` for the Medusa Store API product/variant contract (endpoints, fields, and variant selection notes). The contract is based on official Medusa v2 docs because the repo does not include Store API behavior.
 
