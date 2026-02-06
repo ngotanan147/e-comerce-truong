@@ -24,10 +24,10 @@ export default async function ProductPage({
       : [];
 
   return (
-    <div className="content-wrap section-pad">
+    <div className="content-wrap section-pad bg-[var(--bg-2)]">
       <div className="grid gap-12 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-4">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-zinc-100">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-[var(--surface-3)]">
             {images[0] ? (
               <Image
                 src={images[0].url}
@@ -38,7 +38,7 @@ export default async function ProductPage({
                 priority
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-sm text-zinc-400">
+              <div className="text-muted flex h-full w-full items-center justify-center text-sm">
                 No image
               </div>
             )}
@@ -48,7 +48,7 @@ export default async function ProductPage({
               {images.slice(1, 4).map((image) => (
                 <div
                   key={image.url}
-                  className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-zinc-100"
+                  className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-3)]"
                 >
                   <Image
                     src={image.url}
@@ -65,14 +65,14 @@ export default async function ProductPage({
 
         <div className="space-y-8">
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+            <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
               Product
             </p>
-            <h1 className="text-3xl font-semibold text-zinc-900">
+            <h1 className="text-3xl font-semibold text-[var(--text)]">
               {product.title}
             </h1>
             {product.description ? (
-              <p className="text-sm text-zinc-600">{product.description}</p>
+              <p className="text-muted text-sm">{product.description}</p>
             ) : null}
           </div>
 

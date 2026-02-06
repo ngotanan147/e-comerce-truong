@@ -102,37 +102,37 @@ export default async function CategoryPage({
   };
 
   return (
-    <div className="content-wrap section-pad">
-      <div className="flex flex-col gap-4 border-b border-black/10 pb-6 md:flex-row md:items-end md:justify-between">
+    <div className="content-wrap section-pad bg-[var(--bg-2)]">
+      <div className="flex flex-col gap-4 border-b border-subtle pb-6 md:flex-row md:items-end md:justify-between">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+          <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
             Category
           </p>
-          <h1 className="text-3xl font-semibold text-zinc-900">
+          <h1 className="text-3xl font-semibold text-[var(--text)]">
             {category.name}
           </h1>
-          <p className="text-sm text-zinc-600">
+          <p className="text-muted text-sm">
             {sortedProducts.length} curated items
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-600">
+        <div className="text-muted flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em]">
           <span>Sort</span>
           <Link
             href={buildUrl(1, "newest")}
-            className={`rounded-full border px-4 py-2 transition ${
+            className={`focus-accent rounded-full border px-4 py-2 transition ${
               sortKey === "newest"
-                ? "border-black bg-black text-white"
-                : "border-black/15 hover:border-black/40"
+                ? "border-transparent bg-[var(--primary)] text-[var(--on-primary)]"
+                : "border-subtle text-[var(--text-muted)] hover:border-[var(--primary-hover)] hover:text-[var(--text)]"
             }`}
           >
             Newest
           </Link>
           <Link
             href={buildUrl(1, "price")}
-            className={`rounded-full border px-4 py-2 transition ${
+            className={`focus-accent rounded-full border px-4 py-2 transition ${
               sortKey === "price"
-                ? "border-black bg-black text-white"
-                : "border-black/15 hover:border-black/40"
+                ? "border-transparent bg-[var(--primary)] text-[var(--on-primary)]"
+                : "border-subtle text-[var(--text-muted)] hover:border-[var(--primary-hover)] hover:text-[var(--text)]"
             }`}
           >
             Price
@@ -162,26 +162,26 @@ export default async function CategoryPage({
       )}
 
       {totalPages > 1 ? (
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-6 text-sm">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-subtle pt-6 text-sm">
           <Link
             href={buildUrl(Math.max(currentPage - 1, 1), sortKey)}
-            className={`rounded-full border px-4 py-2 ${
+            className={`focus-accent rounded-full border px-4 py-2 ${
               currentPage === 1
-                ? "pointer-events-none border-black/10 text-zinc-400"
-                : "border-black/20 text-zinc-700"
+                ? "pointer-events-none border-subtle text-[var(--text-muted)] opacity-70"
+                : "border-subtle text-[var(--text)] hover:border-[var(--primary-hover)]"
             }`}
           >
             Previous
           </Link>
-          <span className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+          <span className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
             Page {currentPage} of {totalPages}
           </span>
           <Link
             href={buildUrl(Math.min(currentPage + 1, totalPages), sortKey)}
-            className={`rounded-full border px-4 py-2 ${
+            className={`focus-accent rounded-full border px-4 py-2 ${
               currentPage === totalPages
-                ? "pointer-events-none border-black/10 text-zinc-400"
-                : "border-black/20 text-zinc-700"
+                ? "pointer-events-none border-subtle text-[var(--text-muted)] opacity-70"
+                : "border-subtle text-[var(--text)] hover:border-[var(--primary-hover)]"
             }`}
           >
             Next

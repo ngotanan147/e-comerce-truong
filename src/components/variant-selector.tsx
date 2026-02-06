@@ -61,10 +61,10 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <p className="text-2xl font-semibold text-zinc-900">
+        <p className="text-2xl font-semibold text-[var(--text)]">
           {formatPrice(selectedPrice)}
         </p>
-        <p className="text-sm text-zinc-500">
+        <p className="text-muted text-sm">
           {selectionComplete
             ? isSelectedInStock
               ? "In stock"
@@ -78,7 +78,7 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
           const values = getOptionValues(product, option);
           return (
             <div key={option.id} className="space-y-3">
-              <p className="text-sm font-semibold text-zinc-900">
+              <p className="text-sm font-semibold text-[var(--text)]">
                 {option.title}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -103,12 +103,12 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
                       disabled={!available}
                       className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition ${
                         isSelected
-                          ? "border-black bg-black text-white"
-                          : "border-black/15 text-zinc-700 hover:border-black/40"
+                          ? "border-transparent bg-[var(--primary)] text-[var(--on-primary)]"
+                          : "border-subtle text-[var(--text-muted)] hover:border-[var(--primary-hover)] hover:text-[var(--text)]"
                       } ${
                         available
-                          ? ""
-                          : "cursor-not-allowed border-dashed border-black/15 text-zinc-400 line-through"
+                          ? "focus-accent"
+                          : "cursor-not-allowed border-dashed border-[var(--border)] text-[var(--text-muted)] opacity-70 line-through"
                       }`}
                     >
                       {value}

@@ -15,11 +15,11 @@ export function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <header className="border-b border-black/10 bg-[var(--background)]">
+    <header className="relative border-b border-subtle bg-[var(--surface-3)]">
       <div className="content-wrap">
         <div className="flex h-16 items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-xs font-semibold text-[var(--on-primary)]">
               SF
             </span>
             <span className="text-lg font-semibold tracking-tight">
@@ -28,14 +28,14 @@ export function SiteHeader() {
           </Link>
 
           <nav
-            className="hidden items-center gap-8 text-sm font-medium text-zinc-700 md:flex"
+            className="text-muted hidden items-center gap-8 text-sm font-medium md:flex"
             aria-label="Primary"
           >
             {navItems.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="transition-colors hover:text-zinc-900"
+                className="focus-accent rounded-sm transition-colors hover:text-[var(--text)]"
               >
                 {item.label}
               </Link>
@@ -48,7 +48,7 @@ export function SiteHeader() {
             aria-controls="mobile-nav"
             aria-expanded={isOpen}
             onClick={() => setIsOpen((value) => !value)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 text-zinc-700 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 md:hidden"
+            className="focus-accent inline-flex h-10 w-10 items-center justify-center rounded-full border border-subtle text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] md:hidden"
           >
             {isOpen ? (
               <svg
@@ -84,14 +84,16 @@ export function SiteHeader() {
         </div>
       </div>
 
+      <div aria-hidden className="shine-line h-px w-full opacity-75" />
+
       <div
         id="mobile-nav"
-        className={`overflow-hidden border-t border-black/10 transition-[max-height,opacity] duration-300 ease-in-out md:hidden ${
+        className={`overflow-hidden border-t border-subtle bg-[var(--surface-3)] transition-[max-height,opacity] duration-300 ease-in-out md:hidden ${
           isOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
         }`}
       >
         <nav
-          className="content-wrap flex flex-col gap-2 py-4 text-sm font-medium text-zinc-700"
+          className="text-muted content-wrap flex flex-col gap-2 py-4 text-sm font-medium"
           aria-label="Mobile primary"
         >
           {navItems.map((item) => (
@@ -99,7 +101,7 @@ export function SiteHeader() {
               key={item.label}
               href={item.href}
               onClick={() => setIsOpen(false)}
-              className="rounded-lg px-3 py-2 transition-colors hover:bg-black/5"
+              className="focus-accent rounded-lg px-3 py-2 transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
             >
               {item.label}
             </Link>

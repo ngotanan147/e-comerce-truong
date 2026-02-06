@@ -1,8 +1,55 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand theme: Premium Dark Cold Blue */
+  --bg: #050A14;            /* page background */
+  --bg-2: #071122;          /* section background */
+  --surface-1: #0B1B34;     /* card surface */
+  --surface-2: #102447;     /* hover / elevated */
+  --surface-3: #061024;     /* deep panels / navbar */
+
+  --border: #1C355E;        /* subtle separators on dark */
+
+  --text: #E6EEF9;          /* primary text */
+  --text-muted: #9CB2D0;    /* secondary text */
+
+  --primary: #2F6BFF;       /* CTA */
+  --primary-hover: #5A8CFF; /* CTA hover */
+  --on-primary: #FFFFFF;    /* text on primary */
+
+  --accent: #5EEBFF;        /* "ice" highlight */
+  --on-accent: #001018;
+
+  --focus-ring: rgba(94, 235, 255, 0.40);
+
+  /* Radii (premium, soft) */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Effects */
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --glow-accent: 0 0 0 1px rgba(94, 235, 255, 0.25), 0 0 24px rgba(94, 235, 255, 0.12);
+
+  /* Gradients (use sparingly: hero + 1px shine lines) */
+  --hero-gradient: linear-gradient(
+    120deg,
+    #050A14 0%,
+    #071122 40%,
+    rgba(47, 107, 255, 0.28) 75%,
+    rgba(94, 235, 255, 0.16) 100%
+  );
+
+  --shine-line: linear-gradient(
+    90deg,
+    rgba(94, 235, 255, 0) 0%,
+    rgba(94, 235, 255, 0.65) 50%,
+    rgba(94, 235, 255, 0) 100%
+  );
+
+  /* Compatibility aliases for existing classes/components. */
+  --background: var(--bg);
+  --foreground: var(--text);
   --font-geist-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
@@ -40,16 +87,9 @@
   --max-content: 72rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -105,8 +145,8 @@ body {
   */
   .page-shell {
     min-height: 100vh;
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--bg);
+    color: var(--text);
   }
 
   .content-wrap {
@@ -126,5 +166,60 @@ body {
   .section-pad {
     padding-top: var(--space-16);
     padding-bottom: var(--space-16);
+  }
+
+  .surface-section {
+    background: var(--bg-2);
+  }
+
+  .surface-card {
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+  }
+
+  .surface-card-hover:hover {
+    background: var(--surface-2);
+  }
+
+  .border-subtle {
+    border-color: var(--border);
+  }
+
+  .text-muted {
+    color: var(--text-muted);
+  }
+
+  .btn-primary {
+    border: 1px solid transparent;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-2);
+  }
+
+  .focus-accent:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
+
+  .hover-accent-glow:hover,
+  .hover-accent-glow:focus-visible {
+    box-shadow: var(--glow-accent);
+  }
+
+  .shine-line {
+    background-image: var(--shine-line);
   }
 }

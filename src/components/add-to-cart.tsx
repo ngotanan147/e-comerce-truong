@@ -66,7 +66,7 @@ export function AddToCartButton({ variantId, disabled }: AddToCartButtonProps) {
         type="button"
         onClick={handleAdd}
         disabled={disabled}
-        className="inline-flex items-center justify-center rounded-full bg-[var(--foreground)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--background)] transition disabled:cursor-not-allowed disabled:bg-black/30"
+        className="btn-primary hover-accent-glow focus-accent inline-flex items-center justify-center rounded-full px-6 py-3 text-xs font-semibold uppercase tracking-[0.2em] transition disabled:cursor-not-allowed disabled:bg-[var(--surface-2)] disabled:text-[var(--text-muted)]"
       >
         Add to cart
       </button>

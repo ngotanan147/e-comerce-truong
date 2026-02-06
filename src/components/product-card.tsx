@@ -14,10 +14,10 @@ export function ProductCard({ product, currencyCode }: ProductCardProps) {
   const price = getProductMinPrice(product, currencyCode);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-black/10 bg-white transition hover:-translate-y-1 hover:shadow-[0_16px_60px_rgba(0,0,0,0.08)]">
+    <article className="surface-card surface-card-hover hover-accent-glow group flex h-full flex-col overflow-hidden rounded-3xl transition hover:-translate-y-1">
       <Link
         href={`/p/${product.handle}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-zinc-100"
+        className="focus-accent relative block aspect-[4/5] overflow-hidden bg-[var(--surface-3)]"
       >
         {imageUrl ? (
           <Image
@@ -28,26 +28,26 @@ export function ProductCard({ product, currencyCode }: ProductCardProps) {
             className="object-cover transition duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm text-zinc-400">
+          <div className="text-muted flex h-full w-full items-center justify-center text-sm">
             No image
           </div>
         )}
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-4">
-          <h3 className="text-base font-semibold text-zinc-900">
+          <h3 className="text-base font-semibold text-[var(--text)]">
             {product.title}
           </h3>
-          <span className="text-sm font-semibold text-zinc-900">
+          <span className="text-sm font-semibold text-[var(--text)]">
             {formatPrice(price)}
           </span>
         </div>
         {product.categories?.length ? (
-          <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+          <p className="text-muted text-xs uppercase tracking-[0.2em]">
             {product.categories[0].name}
           </p>
         ) : null}
-        <p className="text-sm text-zinc-600">
+        <p className="text-muted text-sm">
           {product.description ?? "A refined essential from our latest drop."}
         </p>
       </div>

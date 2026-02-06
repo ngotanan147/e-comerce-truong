@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import {
   getDefaultRegion,
@@ -52,26 +52,26 @@ export default async function Home() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <section className="border-b border-black/5 bg-zinc-50">
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
+      <section className="surface-section border-b border-subtle [background-image:var(--hero-gradient)]">
         <div className="content-wrap section-pad py-20 text-center">
-          <h1 className="text-4xl font-semibold tracking-tight md:text-5xl mb-4">
+          <h1 className="mb-4 text-4xl font-semibold tracking-tight md:text-5xl">
             Welcome to the Store
           </h1>
-          <p className="text-lg text-zinc-600 max-w-2xl mx-auto mb-8">
+          <p className="text-muted mx-auto mb-8 max-w-2xl text-lg">
             Shop curated essentials by category, discover featured products, and
             browse highlights from our latest drop.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link
               href="/search"
-              className="inline-flex items-center justify-center rounded-full bg-[var(--foreground)] px-6 py-3 text-sm font-semibold text-[var(--background)] transition hover:bg-black/80"
+              className="btn-primary hover-accent-glow focus-accent inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition"
             >
               Search Products
             </Link>
             <Link
               href="#collections"
-              className="inline-flex items-center justify-center rounded-full border border-black/15 bg-white px-6 py-3 text-sm font-semibold text-zinc-900 transition hover:border-black/40"
+              className="btn-secondary focus-accent inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition"
             >
               View Categories
             </Link>
@@ -79,13 +79,13 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="collections" className="content-wrap section-pad">
+      <section id="collections" className="content-wrap section-pad bg-[var(--bg-2)]">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+            <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
               Categories
             </p>
-            <h2 className="text-2xl font-semibold text-zinc-900">
+            <h2 className="text-2xl font-semibold text-[var(--text)]">
               Shop by collection
             </h2>
           </div>
@@ -101,9 +101,9 @@ export default async function Home() {
                 <Link
                   key={category.id}
                   href={`/c/${categorySlug}`}
-                  className="rounded-2xl border border-black/10 bg-white p-5 text-sm font-semibold text-zinc-900 transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]"
+                  className="surface-card surface-card-hover focus-accent hover-accent-glow rounded-2xl p-5 text-sm font-semibold text-[var(--text)] transition"
                 >
-                  <p className="text-xs uppercase tracking-[0.2em] text-zinc-500">
+                  <p className="text-muted text-xs uppercase tracking-[0.2em]">
                     Collection
                   </p>
                   <p className="mt-2 text-base">{category.name}</p>
@@ -112,7 +112,7 @@ export default async function Home() {
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-black/15 bg-zinc-50 p-6 text-sm text-zinc-600">
+          <div className="text-muted rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-6 text-sm">
             {categoriesError
               ? "Categories are temporarily unavailable. Please try again later."
               : "No categories found yet."}
@@ -120,14 +120,14 @@ export default async function Home() {
         )}
       </section>
 
-      <section className="border-y border-black/5 bg-zinc-50/70">
+      <section className="surface-section border-y border-subtle">
         <div className="content-wrap section-pad">
           <div className="mb-8 flex items-end justify-between gap-4">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+              <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
                 Products
               </p>
-              <h2 className="text-2xl font-semibold text-zinc-900">
+              <h2 className="text-2xl font-semibold text-[var(--text)]">
                 Featured picks
               </h2>
             </div>
@@ -144,7 +144,7 @@ export default async function Home() {
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-black/15 bg-white p-6 text-sm text-zinc-600">
+            <div className="text-muted rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-6 text-sm">
               {productsError
                 ? "Products are temporarily unavailable. Please check your commerce connection."
                 : "No products found yet."}
@@ -153,40 +153,37 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="about" className="content-wrap section-pad">
+      <section id="about" className="content-wrap section-pad bg-[var(--bg-2)]">
         <div className="mb-8 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+          <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
             Stuff
           </p>
-          <h2 className="text-2xl font-semibold text-zinc-900">
+          <h2 className="text-2xl font-semibold text-[var(--text)]">
             More things you might like
           </h2>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl border border-black/10 bg-white p-6">
-            <h3 className="text-lg font-semibold text-zinc-900">
+          <article className="surface-card rounded-2xl p-6">
+            <h3 className="text-lg font-semibold text-[var(--text)]">
               Free shipping
             </h3>
-            <p className="mt-2 text-sm text-zinc-600">
+            <p className="text-muted mt-2 text-sm">
               Complimentary shipping on qualifying orders, packed with care.
             </p>
           </article>
-          <article className="rounded-2xl border border-black/10 bg-white p-6">
-            <h3 className="text-lg font-semibold text-zinc-900">
+          <article className="surface-card rounded-2xl p-6">
+            <h3 className="text-lg font-semibold text-[var(--text)]">
               New arrivals weekly
             </h3>
-            <p className="mt-2 text-sm text-zinc-600">
+            <p className="text-muted mt-2 text-sm">
               Fresh product drops every week so there is always something new.
             </p>
           </article>
-          <article
-            id="contact"
-            className="rounded-2xl border border-black/10 bg-white p-6"
-          >
-            <h3 className="text-lg font-semibold text-zinc-900">
+          <article id="contact" className="surface-card rounded-2xl p-6">
+            <h3 className="text-lg font-semibold text-[var(--text)]">
               Need support?
             </h3>
-            <p className="mt-2 text-sm text-zinc-600">
+            <p className="text-muted mt-2 text-sm">
               Reach us via contact channels for sizing, shipping, and order
               help.
             </p>

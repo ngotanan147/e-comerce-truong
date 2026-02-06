@@ -27,13 +27,13 @@ export default async function SearchPage({
   const results = query ? filterProductsByQuery(products, query) : [];
 
   return (
-    <div className="content-wrap section-pad">
+    <div className="content-wrap section-pad bg-[var(--bg-2)]">
       <div className="flex flex-col gap-6">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-zinc-500">
+          <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
             Search
           </p>
-          <h1 className="text-3xl font-semibold text-zinc-900">
+          <h1 className="text-3xl font-semibold text-[var(--text)]">
             Find your next essential
           </h1>
         </div>
