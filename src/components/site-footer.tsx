@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import Image from "next/image";
+import Link from "next/link";
 
 const footerGroups = [
   {
@@ -40,12 +41,13 @@ export function SiteFooter() {
         <div className="grid gap-10 lg:grid-cols-[1.1fr_2fr]">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-xs font-semibold text-[var(--on-primary)]">
-                SF
-              </span>
-              <span className="text-lg font-semibold tracking-tight">
-                Storefront
-              </span>
+              <Image
+                src="/logo.png"
+                alt="Storefront logo"
+                width={1532}
+                height={621}
+                className="h-12 w-auto"
+              />
             </div>
             <p className="text-muted text-sm">
               A curated collection of essentials, designed for quiet confidence.

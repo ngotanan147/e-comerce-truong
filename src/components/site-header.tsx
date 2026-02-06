@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -19,12 +20,14 @@ export function SiteHeader() {
       <div className="content-wrap">
         <div className="flex h-16 items-center justify-between gap-6">
           <Link href="/" className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-xs font-semibold text-[var(--on-primary)]">
-              SF
-            </span>
-            <span className="text-lg font-semibold tracking-tight">
-              Storefront
-            </span>
+            <Image
+              src="/logo.png"
+              alt="Storefront logo"
+              width={1532}
+              height={621}
+              className="h-12 w-auto"
+              priority
+            />
           </Link>
 
           <nav

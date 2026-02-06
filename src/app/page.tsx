@@ -1,6 +1,15 @@
-﻿import Link from "next/link";
+import Link from "next/link";
+
+import { EmptyState } from "@/components/empty-state";
+import {
+  HomeCollectionTiles,
+  HomeProductsFilterSidebar,
+  HomeProductsToolbar,
+  type HomeCollectionOption,
+} from "@/components/home-collection-filters";
 import { ProductCard } from "@/components/product-card";
 import {
+  getCategoryByHandle,
   getDefaultRegion,
   listCategories,
   listProducts,
@@ -9,16 +18,72 @@ import type {
   StoreProduct,
   StoreProductCategory,
 } from "@/lib/commerce/types";
-import { normalizeHandle } from "@/lib/commerce/utils";
+import { normalizeHandle, sortProducts } from "@/lib/commerce/utils";
 
-const HOMEPAGE_PRODUCTS_LIMIT = 6;
+const HOMEPAGE_PRODUCTS_LIMIT = 24;
 const HOMEPAGE_CATEGORIES_LIMIT = 8;
+const PRODUCTS_ANCHOR_ID = "products";
 
-export default async function Home() {
+type HomeSearchParams = {
+  collection?: string | string[];
+  sort?: string | string[];
+};
+
+type SortKey = "newest" | "price";
+
+function getParam(value: string | string[] | undefined, fallback: string) {
+  if (!value) return fallback;
+  return Array.isArray(value) ? value[0] ?? fallback : value;
+}
+
+function toCollectionOptions(categories: StoreProductCategory[]) {
+  return categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: normalizeHandle(category.handle ?? category.name),
+  }));
+}
+
+function filterProductsForCategory(
+  products: StoreProduct[],
+  category: StoreProductCategory,
+  normalizedSlug: string
+) {
+  const hasCategoryInfo = products.some(
+    (product) => (product.categories ?? []).length > 0
+  );
+
+  if (!hasCategoryInfo) return products;
+
+  return products.filter((product) => {
+    const categories = product.categories ?? [];
+    return categories.some(
+      (item) =>
+        item.id === category.id ||
+        normalizeHandle(item.handle ?? item.name) === normalizedSlug
+    );
+  });
+}
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: Promise<HomeSearchParams>;
+}) {
+  const resolvedSearchParams = (await searchParams) ?? {};
+  const activeCollectionSlug = normalizeHandle(
+    getParam(resolvedSearchParams.collection, "")
+  );
+  const sortKey: SortKey =
+    getParam(resolvedSearchParams.sort, "newest") === "price"
+      ? "price"
+      : "newest";
+
   let currencyCode = "USD";
   let productsError = false;
   let categoriesError = false;
   let regionId: string | null = null;
+  let activeCategory: StoreProductCategory | null = null;
 
   try {
     const region = await getDefaultRegion();
@@ -30,26 +95,78 @@ export default async function Home() {
     productsError = true;
   }
 
-  let products: StoreProduct[] = [];
-  if (regionId) {
-    try {
-      products = await listProducts({
-        regionId,
-        limit: HOMEPAGE_PRODUCTS_LIMIT,
-      });
-    } catch {
-      productsError = true;
-    }
-  } else {
-    productsError = true;
-  }
-
   let categories: StoreProductCategory[] = [];
   try {
     categories = await listCategories({ limit: HOMEPAGE_CATEGORIES_LIMIT });
   } catch {
     categoriesError = true;
   }
+
+  let collectionOptions: HomeCollectionOption[] = toCollectionOptions(categories);
+
+  if (activeCollectionSlug) {
+    const matchedCategory =
+      categories.find(
+        (category) =>
+          normalizeHandle(category.handle ?? category.name) ===
+          activeCollectionSlug
+      ) ?? null;
+
+    if (matchedCategory) {
+      activeCategory = matchedCategory;
+    } else {
+      try {
+        activeCategory = await getCategoryByHandle(activeCollectionSlug);
+      } catch {
+        activeCategory = null;
+      }
+    }
+  }
+
+  if (
+    activeCategory &&
+    !collectionOptions.some((collection) => collection.id === activeCategory.id)
+  ) {
+    collectionOptions = [
+      {
+        id: activeCategory.id,
+        name: activeCategory.name,
+        slug: normalizeHandle(activeCategory.handle ?? activeCategory.name),
+      },
+      ...collectionOptions,
+    ];
+  }
+
+  let products: StoreProduct[] = [];
+  if (regionId) {
+    if (!activeCollectionSlug || activeCategory) {
+      try {
+        products = await listProducts({
+          regionId,
+          categoryId: activeCategory?.id,
+          limit: activeCategory ? 100 : HOMEPAGE_PRODUCTS_LIMIT,
+        });
+
+        if (activeCategory && activeCollectionSlug) {
+          products = filterProductsForCategory(
+            products,
+            activeCategory,
+            activeCollectionSlug
+          );
+        }
+      } catch {
+        productsError = true;
+      }
+    }
+  } else {
+    productsError = true;
+  }
+
+  const sortedProducts = sortProducts(products, sortKey, currencyCode);
+  const activeCollectionName = activeCategory?.name ?? null;
+  const hasUnknownCollectionFilter = Boolean(
+    activeCollectionSlug && !activeCategory
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)]">
@@ -79,7 +196,10 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="collections" className="content-wrap section-pad bg-[var(--bg-2)]">
+      <section
+        id="collections"
+        className="content-wrap section-pad bg-[var(--bg-2)]"
+      >
         <div className="mb-8 flex items-end justify-between gap-4">
           <div className="space-y-2">
             <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
@@ -89,28 +209,22 @@ export default async function Home() {
               Shop by collection
             </h2>
           </div>
+          {activeCollectionSlug ? (
+            <Link
+              href={`/c/${activeCollectionSlug}`}
+              className="text-muted focus-accent text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--border)] underline-offset-4 transition hover:text-[var(--text)]"
+            >
+              View all
+            </Link>
+          ) : null}
         </div>
 
-        {categories.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((category) => {
-              const categorySlug = normalizeHandle(
-                category.handle ?? category.name
-              );
-              return (
-                <Link
-                  key={category.id}
-                  href={`/c/${categorySlug}`}
-                  className="surface-card surface-card-hover focus-accent hover-accent-glow rounded-2xl p-5 text-sm font-semibold text-[var(--text)] transition"
-                >
-                  <p className="text-muted text-xs uppercase tracking-[0.2em]">
-                    Collection
-                  </p>
-                  <p className="mt-2 text-base">{category.name}</p>
-                </Link>
-              );
-            })}
-          </div>
+        {collectionOptions.length ? (
+          <HomeCollectionTiles
+            collections={collectionOptions}
+            activeCollectionSlug={activeCollectionSlug || null}
+            productsAnchorId={PRODUCTS_ANCHOR_ID}
+          />
         ) : (
           <div className="text-muted rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-6 text-sm">
             {categoriesError
@@ -120,7 +234,10 @@ export default async function Home() {
         )}
       </section>
 
-      <section className="surface-section border-y border-subtle">
+      <section
+        id={PRODUCTS_ANCHOR_ID}
+        className="surface-section border-y border-subtle scroll-mt-24"
+      >
         <div className="content-wrap section-pad">
           <div className="mb-8 flex items-end justify-between gap-4">
             <div className="space-y-2">
@@ -133,23 +250,65 @@ export default async function Home() {
             </div>
           </div>
 
-          {products.length ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  currencyCode={currencyCode}
+          <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+            <aside className="hidden lg:block">
+              <div className="surface-card rounded-2xl p-5 lg:sticky lg:top-24">
+                <HomeProductsFilterSidebar
+                  collections={collectionOptions}
+                  activeCollectionSlug={activeCollectionSlug || null}
+                  activeCollectionName={activeCollectionName}
+                  productsAnchorId={PRODUCTS_ANCHOR_ID}
                 />
-              ))}
+              </div>
+            </aside>
+
+            <div className="min-w-0">
+              <HomeProductsToolbar
+                collections={collectionOptions}
+                activeCollectionSlug={activeCollectionSlug || null}
+                activeCollectionName={activeCollectionName}
+                resultsCount={sortedProducts.length}
+                sortKey={sortKey}
+                productsAnchorId={PRODUCTS_ANCHOR_ID}
+              />
+
+              {hasUnknownCollectionFilter ? (
+                <div className="mb-6 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-4 text-sm">
+                  <p className="text-[var(--text)]">
+                    Collection <strong>{activeCollectionSlug}</strong> was not
+                    found. Try another filter.
+                  </p>
+                </div>
+              ) : null}
+
+              {sortedProducts.length ? (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {sortedProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      currencyCode={currencyCode}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-2">
+                  <EmptyState
+                    title={
+                      hasUnknownCollectionFilter
+                        ? "Collection not found"
+                        : "No products found"
+                    }
+                    description={
+                      productsError
+                        ? "Products are temporarily unavailable. Please check your commerce connection."
+                        : "Try clearing filters or selecting another collection."
+                    }
+                  />
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="text-muted rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-6 text-sm">
-              {productsError
-                ? "Products are temporarily unavailable. Please check your commerce connection."
-                : "No products found yet."}
-            </div>
-          )}
+          </div>
         </div>
       </section>
 
