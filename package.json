@@ -10,6 +10,9 @@
   "scripts": {
     "dev": "next dev",
     "dev:all": "pnpm -r --parallel dev",
+    "test:integration:http": "pnpm --filter commerce run test:integration:http",
+    "test:integration:modules": "pnpm --filter commerce run test:integration:modules",
+    "test:unit": "pnpm --filter commerce run test:unit",
     "build": "next build",
     "start": "next start",
     "lint": "pnpm -r --if-present lint",

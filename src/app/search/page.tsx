@@ -12,11 +12,12 @@ function getQuery(value: string | string[] | undefined) {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams?: { q?: string };
+  searchParams?: Promise<{ q?: string | string[] }>;
 }) {
+  const resolvedSearchParams = (await searchParams) ?? {};
   const region = await getDefaultRegion();
   const currencyCode = (region?.currency_code ?? "usd").toUpperCase();
-  const query = getQuery(searchParams?.q).trim();
+  const query = getQuery(resolvedSearchParams.q).trim();
 
   const products = await listProducts({
     regionId: region?.id ?? null,
