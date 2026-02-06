@@ -89,6 +89,20 @@ The storefront uses `next/image`. Remote images must be allowlisted in `next.con
 ## Storefront Integration
 The storefront runs at `http://localhost:3000`. Add that origin to `STORE_CORS` and `AUTH_CORS` in `apps/commerce/.env` so the storefront can call the Commerce API.
 
+### Store API publishable key
+Medusa Store API routes require `x-publishable-api-key`.
+
+Set a storefront env var in the repo root (for example in `.env.local`):
+
+```
+NEXT_PUBLIC_COMMERCE_PUBLISHABLE_KEY=<your_publishable_api_key>
+```
+
+Compatibility fallback env names supported by the storefront fetch helper:
+- `COMMERCE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
+- `MEDUSA_PUBLISHABLE_KEY`
+
 ## Storefront CMS Integration
 The storefront homepage can render without CMS content. When the CMS is unavailable, the homepage shows a safe fallback state and logs a warning.
 
