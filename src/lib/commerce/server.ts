@@ -158,6 +158,19 @@ export async function getCategoryByHandle(handle: string) {
   );
 }
 
+export async function listCategories(options?: { limit?: number }) {
+  const params = new URLSearchParams({
+    limit: String(options?.limit ?? 100),
+    offset: "0",
+  });
+
+  const data = await fetchStoreJson<StoreListResponse<StoreProductCategory>>(
+    `/store/product-categories?${params.toString()}`
+  );
+
+  return data.product_categories ?? [];
+}
+
 export async function listProducts(options?: {
   regionId?: string | null;
   query?: string | null;
