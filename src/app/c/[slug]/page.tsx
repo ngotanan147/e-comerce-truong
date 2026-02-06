@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
 import { EmptyState } from "@/components/empty-state";
 import { ProductCard } from "@/components/product-card";
@@ -20,11 +21,19 @@ export default async function CategoryPage({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: { page?: string; sort?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{
+    page?: string | string[];
+    sort?: string | string[];
+  }>;
 }) {
-  const slug = params.slug;
+  const { slug } = await params;
+  if (!slug) notFound();
+
   const normalizedSlug = normalizeHandle(slug);
+  if (!normalizedSlug) notFound();
+
+  const resolvedSearchParams = await searchParams;
   const region = await getDefaultRegion();
   const currencyCode = (region?.currency_code ?? "usd").toUpperCase();
   const category = await getCategoryByHandle(normalizedSlug);
@@ -63,7 +72,9 @@ export default async function CategoryPage({
     : products;
 
   const sortKey =
-    getParam(searchParams?.sort, "newest") === "price" ? "price" : "newest";
+    getParam(resolvedSearchParams?.sort, "newest") === "price"
+      ? "price"
+      : "newest";
   const sortedProducts = sortProducts(
     filteredProducts,
     sortKey,
@@ -71,7 +82,7 @@ export default async function CategoryPage({
   );
 
   const pageParam = Number.parseInt(
-    getParam(searchParams?.page, "1"),
+    getParam(resolvedSearchParams?.page, "1"),
     10
   );
   const totalPages = Math.max(
