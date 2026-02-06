@@ -2,16 +2,16 @@
 |-- .config
 |   `-- medusa
 |       `-- config.json
+|-- .github
+|   `-- workflows
+|       `-- ci.yml
 |-- apps
 |   |-- cms
-|   |   |-- .env.example
-|   |   |-- .strapi
-|   |   |   `-- client
-|   |   |       |-- app.js
-|   |   |       `-- index.html
-|   |   |-- .strapi-updater.json
-|   |   |-- README.md
 |   |   |-- config
+|   |   |   |-- env
+|   |   |   |   `-- production
+|   |   |   |       |-- middlewares.ts
+|   |   |   |       `-- plugins.ts
 |   |   |   |-- admin.ts
 |   |   |   |-- api.ts
 |   |   |   |-- database.ts
@@ -21,8 +21,6 @@
 |   |   |-- database
 |   |   |   `-- migrations
 |   |   |       `-- .gitkeep
-|   |   |-- favicon.png
-|   |   |-- package.json
 |   |   |-- public
 |   |   |   `-- robots.txt
 |   |   |-- src
@@ -31,53 +29,102 @@
 |   |   |   |   |-- tsconfig.json
 |   |   |   |   `-- vite.config.example.ts
 |   |   |   |-- api
+|   |   |   |   |-- banner
+|   |   |   |   |   |-- content-types
+|   |   |   |   |   |   `-- banner
+|   |   |   |   |   |       `-- schema.json
+|   |   |   |   |   |-- controllers
+|   |   |   |   |   |   `-- banner.ts
+|   |   |   |   |   |-- routes
+|   |   |   |   |   |   `-- banner.ts
+|   |   |   |   |   `-- services
+|   |   |   |   |       `-- banner.ts
+|   |   |   |   |-- home-page
+|   |   |   |   |   |-- content-types
+|   |   |   |   |   |   `-- home-page
+|   |   |   |   |   |       `-- schema.json
+|   |   |   |   |   |-- controllers
+|   |   |   |   |   |   `-- home-page.ts
+|   |   |   |   |   |-- routes
+|   |   |   |   |   |   `-- home-page.ts
+|   |   |   |   |   `-- services
+|   |   |   |   |       `-- home-page.ts
+|   |   |   |   |-- site-setting
+|   |   |   |   |   |-- content-types
+|   |   |   |   |   |   `-- site-setting
+|   |   |   |   |   |       `-- schema.json
+|   |   |   |   |   |-- controllers
+|   |   |   |   |   |   `-- site-setting.ts
+|   |   |   |   |   |-- routes
+|   |   |   |   |   |   `-- site-setting.ts
+|   |   |   |   |   `-- services
+|   |   |   |   |       `-- site-setting.ts
+|   |   |   |   |-- static-page
+|   |   |   |   |   |-- content-types
+|   |   |   |   |   |   `-- static-page
+|   |   |   |   |   |       `-- schema.json
+|   |   |   |   |   |-- controllers
+|   |   |   |   |   |   `-- static-page.ts
+|   |   |   |   |   |-- routes
+|   |   |   |   |   |   `-- static-page.ts
+|   |   |   |   |   `-- services
+|   |   |   |   |       `-- static-page.ts
 |   |   |   |   `-- .gitkeep
+|   |   |   |-- components
+|   |   |   |   |-- commerce
+|   |   |   |   |   `-- product-ref.json
+|   |   |   |   |-- common
+|   |   |   |   |   |-- link.json
+|   |   |   |   |   |-- nav-link.json
+|   |   |   |   |   |-- seo.json
+|   |   |   |   |   `-- social-link.json
+|   |   |   |   `-- home
+|   |   |   |       |-- banner-slot.json
+|   |   |   |       |-- content-block.json
+|   |   |   |       |-- featured-products.json
+|   |   |   |       `-- hero.json
 |   |   |   |-- extensions
 |   |   |   |   `-- .gitkeep
+|   |   |   |-- seed
+|   |   |   |   `-- mvp-seed.ts
 |   |   |   `-- index.ts
-|   |   |-- tsconfig.json
-|   |   `-- types
-|   |       `-- generated
-|   |           |-- components.d.ts
-|   |           `-- contentTypes.d.ts
+|   |   |-- types
+|   |   |   `-- generated
+|   |   |       |-- components.d.ts
+|   |   |       `-- contentTypes.d.ts
+|   |   |-- .env
+|   |   |-- .env.example
+|   |   |-- .strapi-updater.json
+|   |   |-- favicon.png
+|   |   |-- GEMINI.md
+|   |   |-- package.json
+|   |   |-- package-lock.json
+|   |   |-- README.md
+|   |   `-- tsconfig.json
 |   `-- commerce
-|       |-- .env
-|       |-- .env.template
-|       |-- .env.test
-|       |-- .gitignore
-|       |-- .medusa
-|       |   |-- client
-|       |   `-- types
-|       |-- .npmrc
 |       |-- .vscode
 |       |   `-- settings.json
-|       |-- .yarnrc.yml
-|       |-- README.md
-|       |-- instrumentation.ts
 |       |-- integration-tests
 |       |   |-- http
-|       |   |   |-- README.md
-|       |   |   `-- health.spec.ts
+|       |   |   |-- health.spec.ts
+|       |   |   `-- README.md
 |       |   `-- setup.js
-|       |-- jest.config.js
-|       |-- medusa-config.ts
-|       |-- package.json
 |       |-- src
 |       |   |-- admin
-|       |   |   |-- README.md
 |       |   |   |-- i18n
-|       |   |   |   |-- README.md
-|       |   |   |   `-- index.ts
+|       |   |   |   |-- index.ts
+|       |   |   |   `-- README.md
+|       |   |   |-- README.md
 |       |   |   |-- tsconfig.json
 |       |   |   `-- vite-env.d.ts
 |       |   |-- api
-|       |   |   |-- README.md
 |       |   |   |-- admin
 |       |   |   |   `-- custom
 |       |   |   |       `-- route.ts
-|       |   |   `-- store
-|       |   |       `-- custom
-|       |   |           `-- route.ts
+|       |   |   |-- store
+|       |   |   |   `-- custom
+|       |   |   |       `-- route.ts
+|       |   |   `-- README.md
 |       |   |-- jobs
 |       |   |   `-- README.md
 |       |   |-- links
@@ -91,14 +138,36 @@
 |       |   |   `-- README.md
 |       |   `-- workflows
 |       |       `-- README.md
+|       |-- .env
+|       |-- .env.template
+|       |-- .env.test
+|       |-- .gitignore
+|       |-- .npmrc
+|       |-- .yarnrc.yml
+|       |-- GEMINI.md
+|       |-- instrumentation.ts
+|       |-- jest.config.js
+|       |-- medusa-config.ts
+|       |-- package.json
+|       |-- README.md
 |       `-- tsconfig.json
+|-- docs
+|   |-- cms
+|   |   |-- apps-cms.md
+|   |   |-- apps-cms-api.md
+|   |   `-- storefront-api-contract.md
+|   |-- commerce
+|   |   `-- store-api-contract.md
+|   |-- ai-context.md
+|   |-- commerce.md
+|   `-- repo-tree.txt
 |-- infra
+|   |-- postgres
+|   |   `-- init
+|   |       `-- 01-create-dbs.sql
 |   |-- .env
 |   |-- .env.example
-|   |-- docker-compose.yml
-|   `-- postgres
-|       `-- init
-|           `-- 01-create-dbs.sql
+|   `-- docker-compose.yml
 |-- public
 |   |-- file.svg
 |   |-- globe.svg
@@ -106,26 +175,48 @@
 |   |-- vercel.svg
 |   `-- window.svg
 |-- src
-|   `-- app
-|       |-- favicon.ico
-|       |-- globals.css
-|       |-- layout.tsx
-|       `-- page.tsx
-|-- docs
-|   |-- ai-context.md
-|   |-- commerce.md
-|   |-- repo-tree.txt
-|   `-- cms
-|       `-- storefront-api-contract.md
-|-- skills
+|   |-- app
+|   |   |-- c
+|   |   |   `-- [slug]
+|   |   |       `-- page.tsx
+|   |   |-- p
+|   |   |   `-- [slug]
+|   |   |       `-- page.tsx
+|   |   |-- search
+|   |   |   `-- page.tsx
+|   |   |-- favicon.ico
+|   |   |-- globals.css
+|   |   |-- layout.tsx
+|   |   `-- page.tsx
+|   |-- components
+|   |   |-- add-to-cart.tsx
+|   |   |-- empty-state.tsx
+|   |   |-- product-card.tsx
+|   |   |-- search-form.tsx
+|   |   |-- site-footer.tsx
+|   |   |-- site-header.tsx
+|   |   `-- variant-selector.tsx
+|   `-- lib
+|       |-- commerce
+|       |   |-- server.ts
+|       |   |-- types.ts
+|       |   `-- utils.ts
+|       `-- mock-cms.ts
+|-- .env.local
+|-- .gitignore
 |-- .nvmrc
 |-- .pnpmfile.cjs
+|-- AGENTS.md
 |-- bundle.bat
 |-- eslint.config.mjs
+|-- GEMINI.md
 |-- next.config.ts
+|-- next-env.d.ts
 |-- package.json
+|-- package-lock.json
+|-- pnpm-lock.yaml
 |-- pnpm-workspace.yaml
 |-- postcss.config.mjs
-|-- src.zip
+|-- README.md
 |-- tsconfig.json
 `-- zip-exclude.txt
