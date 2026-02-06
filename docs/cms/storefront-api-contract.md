@@ -22,11 +22,11 @@ Required `populate`:
 Recommended request:
 ```
 GET /api/home-page?
-  populate[seo][populate]=shareImage&
-  populate[sections][on][home.hero][populate]=backgroundImage,primaryCta,secondaryCta&
-  populate[sections][on][home.banner-slot][populate]=image,cta&
-  populate[sections][on][home.featured-products][populate][products][populate]=imageOverride&
-  populate[sections][on][home.content-block][populate]=image,cta
+  populate[seo]=true&
+  populate[sections][on][home.hero][populate]=*&
+  populate[sections][on][home.banner-slot][populate]=*&
+  populate[sections][on][home.featured-products][populate]=*&
+  populate[sections][on][home.content-block][populate]=*
 ```
 
 ### Site Setting (single type)
@@ -60,7 +60,7 @@ Required `populate`:
 
 Recommended request:
 ```
-GET /api/banners?populate[image]=*&populate[mobileImage]=*&populate[cta]=*
+GET /api/banners?populate[image]=true&populate[mobileImage]=true&populate[cta]=true
 ```
 
 ### Static Pages (collection type)

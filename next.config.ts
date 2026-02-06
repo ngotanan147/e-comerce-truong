@@ -19,18 +19,6 @@ const remotePatterns: RemotePattern[] = [
     port: "9000",
     pathname: "/static/**",
   },
-  {
-    protocol: "http",
-    hostname: "localhost",
-    port: "1337",
-    pathname: "/uploads/**",
-  },
-  {
-    protocol: "http",
-    hostname: "127.0.0.1",
-    port: "1337",
-    pathname: "/uploads/**",
-  },
 ];
 
 if (imageHost) {
