@@ -48,6 +48,12 @@ pnpm exec medusa user -e admin@example.com -p "StrongPassword123!"
 
 Admin UI (default): `http://localhost:9000` (confirm in startup logs).
 
+## Admin Language (Vietnamese Default)
+- Admin UI already includes built-in Vietnamese translations in Medusa `2.13.1`.
+- This repo seeds the admin language key `lng=vi` on first load (when no prior language preference exists) in `apps/commerce/src/admin/i18n/index.ts`.
+- If a user already picked a language, their existing `lng` cookie/localStorage value is preserved.
+- To override manually in Admin: `Profile -> Edit Profile -> Language`.
+
 ## Environment Variables (apps/commerce/.env)
 - `DATABASE_URL` (required).
 - `STORE_CORS` (add `http://localhost:3000` for the storefront).
