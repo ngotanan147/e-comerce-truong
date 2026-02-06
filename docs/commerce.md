@@ -103,6 +103,20 @@ Compatibility fallback env names supported by the storefront fetch helper:
 - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
 - `MEDUSA_PUBLISHABLE_KEY`
 
+### Fixed storefront region (Vietnam default)
+Storefront product fetches request calculated prices, so they always need a `region_id`.
+
+Region resolution priority in the storefront:
+1. `NEXT_PUBLIC_COMMERCE_REGION_ID` (or `COMMERCE_REGION_ID`) if set.
+2. A region matching Vietnam (`name` contains `Vietnam` or country `vn`).
+3. First available region from `/store/regions`.
+
+Recommended `.env.local` override when you want a stable region binding:
+
+```
+NEXT_PUBLIC_COMMERCE_REGION_ID=<your_vietnam_region_id>
+```
+
 ## Storefront CMS Integration
 The storefront homepage can render without CMS content. When the CMS is unavailable, the homepage shows a safe fallback state and logs a warning.
 

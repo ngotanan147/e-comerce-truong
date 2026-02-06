@@ -2,6 +2,11 @@ export type StoreRegion = {
   id: string;
   name?: string | null;
   currency_code?: string | null;
+  countries?:
+    | {
+        iso_2?: string | null;
+      }[]
+    | null;
 };
 
 export type StoreImage = {

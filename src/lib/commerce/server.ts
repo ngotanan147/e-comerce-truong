@@ -12,6 +12,8 @@ const PRODUCT_FIELDS =
   "*variants.calculated_price,+variants.inventory_quantity,*options";
 
 let cachedRegion: StoreRegion | null = null;
+const VIETNAM_COUNTRY_CODE = "vn";
+const VIETNAM_REGION_NAME = "vietnam";
 
 function getCommerceBaseUrl() {
   return (
@@ -29,6 +31,43 @@ function getStorePublishableKey() {
     process.env.MEDUSA_PUBLISHABLE_KEY ??
     null
   );
+}
+
+function getFixedRegionId() {
+  return (
+    process.env.NEXT_PUBLIC_COMMERCE_REGION_ID ??
+    process.env.COMMERCE_REGION_ID ??
+    null
+  );
+}
+
+function isVietnamRegion(region: StoreRegion) {
+  const hasVietnamName = (region.name ?? "")
+    .trim()
+    .toLowerCase()
+    .includes(VIETNAM_REGION_NAME);
+
+  const hasVietnamCountry = (region.countries ?? []).some(
+    (country) =>
+      (country.iso_2 ?? "").trim().toLowerCase() === VIETNAM_COUNTRY_CODE
+  );
+
+  return hasVietnamName || hasVietnamCountry;
+}
+
+async function resolveRegionId(explicitRegionId?: string | null) {
+  if (explicitRegionId) {
+    return explicitRegionId;
+  }
+
+  const region = await getDefaultRegion();
+  if (!region?.id) {
+    throw new Error(
+      "No store region available. Set NEXT_PUBLIC_COMMERCE_REGION_ID (or COMMERCE_REGION_ID) or seed a Vietnam region."
+    );
+  }
+
+  return region.id;
 }
 
 async function fetchStoreJson<T>(path: string, init?: RequestInit) {
@@ -66,9 +105,26 @@ async function fetchStoreJson<T>(path: string, init?: RequestInit) {
 export async function getDefaultRegion() {
   if (cachedRegion) return cachedRegion;
   const data = await fetchStoreJson<{ regions: StoreRegion[] }>(
-    "/store/regions"
+    "/store/regions?limit=100"
   );
-  cachedRegion = data.regions?.[0] ?? null;
+
+  const regions = data.regions ?? [];
+  if (!regions.length) {
+    cachedRegion = null;
+    return cachedRegion;
+  }
+
+  const fixedRegionId = getFixedRegionId();
+  if (fixedRegionId) {
+    const matchedById = regions.find((region) => region.id === fixedRegionId);
+    if (matchedById) {
+      cachedRegion = matchedById;
+      return cachedRegion;
+    }
+  }
+
+  const vietnamRegion = regions.find((region) => isVietnamRegion(region));
+  cachedRegion = vietnamRegion ?? regions[0] ?? null;
   return cachedRegion;
 }
 
@@ -108,15 +164,14 @@ export async function listProducts(options?: {
   categoryId?: string | null;
   limit?: number;
 }) {
+  const regionId = await resolveRegionId(options?.regionId);
   const params = new URLSearchParams({
     limit: String(options?.limit ?? 100),
     offset: "0",
     fields: PRODUCT_FIELDS,
   });
 
-  if (options?.regionId) {
-    params.set("region_id", options.regionId);
-  }
+  params.set("region_id", regionId);
 
   if (options?.query) {
     params.set("q", options.query);
@@ -134,15 +189,14 @@ export async function listProducts(options?: {
 }
 
 export async function getProductByHandle(handle: string, regionId?: string) {
+  const resolvedRegionId = await resolveRegionId(regionId);
   const params = new URLSearchParams({
     handle,
     limit: "1",
     fields: PRODUCT_FIELDS,
   });
 
-  if (regionId) {
-    params.set("region_id", regionId);
-  }
+  params.set("region_id", resolvedRegionId);
 
   const data = await fetchStoreJson<StoreListResponse<StoreProduct>>(
     `/store/products?${params.toString()}`
