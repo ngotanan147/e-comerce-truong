@@ -111,16 +111,49 @@
 |       |   `-- setup.js
 |       |-- src
 |       |   |-- admin
+|       |   |   |-- extensions
+|       |   |   |   |-- routes
+|       |   |   |   |   |-- dashboard-demo
+|       |   |   |   |   |   `-- dashboard-demo-page.tsx
+|       |   |   |   |   `-- egen-price-editor
+|       |   |   |   |       |-- api
+|       |   |   |   |       |   `-- price-editor-api.ts
+|       |   |   |   |       |-- components
+|       |   |   |   |       |   |-- price-editor-view.tsx
+|       |   |   |   |       |   `-- products-list-view.tsx
+|       |   |   |   |       |-- hooks
+|       |   |   |   |       |   |-- use-price-editor-columns.ts
+|       |   |   |   |       |   `-- use-route-query-params.ts
+|       |   |   |   |       |-- state
+|       |   |   |   |       |   `-- price-editor-constants.ts
+|       |   |   |   |       |-- types
+|       |   |   |   |       |   `-- price-editor-types.ts
+|       |   |   |   |       |-- utils
+|       |   |   |   |       |   `-- price-editor-utils.ts
+|       |   |   |   |       `-- egen-price-editor-page.tsx
+|       |   |   |   |-- widgets
+|       |   |   |   |   `-- egen-tools-panel.tsx
+|       |   |   |   `-- README.md
 |       |   |   |-- i18n
 |       |   |   |   |-- index.ts
 |       |   |   |   `-- README.md
+|       |   |   |-- routes
+|       |   |   |   |-- dashboard-demo
+|       |   |   |   |   `-- page.tsx
+|       |   |   |   `-- egen-price-editor
+|       |   |   |       `-- page.tsx
+|       |   |   |-- widgets
+|       |   |   |   `-- egen-tools.tsx
 |       |   |   |-- README.md
 |       |   |   |-- tsconfig.json
 |       |   |   `-- vite-env.d.ts
 |       |   |-- api
 |       |   |   |-- admin
-|       |   |   |   `-- custom
-|       |   |   |       `-- route.ts
+|       |   |   |   |-- custom
+|       |   |   |   |   `-- route.ts
+|       |   |   |   `-- egen
+|       |   |   |       `-- ping
+|       |   |   |           `-- route.ts
 |       |   |   |-- store
 |       |   |   |   `-- custom
 |       |   |   |       `-- route.ts
@@ -169,11 +202,7 @@
 |   |-- .env.example
 |   `-- docker-compose.yml
 |-- public
-|   |-- file.svg
-|   |-- globe.svg
-|   |-- next.svg
-|   |-- vercel.svg
-|   `-- window.svg
+|   `-- logo.png
 |-- src
 |   |-- app
 |   |   |-- c
@@ -191,6 +220,7 @@
 |   |-- components
 |   |   |-- add-to-cart.tsx
 |   |   |-- empty-state.tsx
+|   |   |-- home-collection-filters.tsx
 |   |   |-- product-card.tsx
 |   |   |-- search-form.tsx
 |   |   |-- site-footer.tsx
