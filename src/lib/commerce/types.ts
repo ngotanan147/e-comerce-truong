@@ -78,3 +78,14 @@ export type StoreListResponse<T> = {
   offset?: number | null;
   limit?: number | null;
 } & Record<string, T[]>;
+
+export type StoreCustomer = {
+  id: string;
+  email: string;
+  first_name?: string | null;
+  last_name?: string | null;
+};
+
+export type StoreCustomerResponse = {
+  customer: StoreCustomer;
+};

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useStorefrontAuth } from "@/features/auth/components/storefront-auth-provider";
 import {
   getStorefrontCartItemCount,
   readStorefrontCart,
@@ -19,7 +20,11 @@ const navItems = [
 export function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
   const [cartItemCount, setCartItemCount] = useState(0);
+  const { status, customer, isBusy, logout } = useStorefrontAuth();
   const badgeLabel = cartItemCount > 99 ? "99+" : String(cartItemCount);
+  const isAuthenticated = status === "authenticated";
+  const customerLabel =
+    customer?.first_name?.trim() || customer?.email || "Account";
 
   useEffect(() => {
     const syncCartCount = () => {
@@ -64,6 +69,36 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 md:flex">
+              {isAuthenticated ? (
+                <>
+                  <Link
+                    href="/auth"
+                    className="focus-accent rounded-full border border-subtle px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                  >
+                    {customerLabel}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void logout().catch(() => undefined);
+                    }}
+                    disabled={isBusy}
+                    className="focus-accent rounded-full border border-subtle px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {isBusy ? "..." : "Sign out"}
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href="/auth"
+                  className="focus-accent rounded-full border border-subtle px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                >
+                  Sign in
+                </Link>
+              )}
+            </div>
+
             <Link
               href="/cart"
               className="focus-accent relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-subtle text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
@@ -159,6 +194,36 @@ export function SiteHeader() {
           >
             Cart ({cartItemCount})
           </Link>
+          {isAuthenticated ? (
+            <>
+              <Link
+                href="/auth"
+                onClick={() => setIsOpen(false)}
+                className="focus-accent rounded-lg px-3 py-2 transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+              >
+                {customerLabel}
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  void logout().catch(() => undefined);
+                }}
+                disabled={isBusy}
+                className="focus-accent rounded-lg px-3 py-2 text-left transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isBusy ? "Signing out..." : "Sign out"}
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/auth"
+              onClick={() => setIsOpen(false)}
+              className="focus-accent rounded-lg px-3 py-2 transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            >
+              Sign in
+            </Link>
+          )}
         </nav>
       </div>
     </header>
