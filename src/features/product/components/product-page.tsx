@@ -7,11 +7,16 @@ import { getDefaultRegion, getProductByHandle } from "@/lib/commerce/server";
 export default async function ProductPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
+  const { slug } = await params;
+  if (!slug) {
+    notFound();
+  }
+
   const region = await getDefaultRegion();
   const currencyCode = (region?.currency_code ?? "usd").toUpperCase();
-  const product = await getProductByHandle(params.slug, region?.id ?? undefined);
+  const product = await getProductByHandle(slug, region?.id ?? undefined);
 
   if (!product) {
     notFound();
