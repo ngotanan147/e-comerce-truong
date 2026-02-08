@@ -10,6 +10,8 @@ export type StorefrontCartItem = {
   productHandle?: string;
   variantTitle?: string;
   productImageUrl?: string;
+  unitPriceAmount?: number;
+  unitPriceCurrencyCode?: string;
 };
 
 type AddStorefrontCartItemInput = {
@@ -20,6 +22,8 @@ type AddStorefrontCartItemInput = {
   productHandle?: string;
   variantTitle?: string;
   productImageUrl?: string;
+  unitPriceAmount?: number;
+  unitPriceCurrencyCode?: string;
 };
 
 function toPositiveInteger(value: unknown) {
@@ -31,6 +35,19 @@ function toOptionalString(value: unknown) {
   return typeof value === "string" && value.trim() ? value : undefined;
 }
 
+function toOptionalCurrencyCode(value: unknown) {
+  const currency = toOptionalString(value);
+  return currency ? currency.toUpperCase() : undefined;
+}
+
+function toNonNegativeNumber(value: unknown) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return undefined;
+  }
+
+  return Math.max(0, value);
+}
+
 function sanitizeCartItems(value: unknown): StorefrontCartItem[] {
   if (!Array.isArray(value)) return [];
 
@@ -40,6 +57,10 @@ function sanitizeCartItems(value: unknown): StorefrontCartItem[] {
     const parsed = item as Record<string, unknown>;
     const variantId = toOptionalString(parsed.variantId);
     const quantity = toPositiveInteger(parsed.quantity);
+    const unitPriceAmount = toNonNegativeNumber(parsed.unitPriceAmount);
+    const unitPriceCurrencyCode = toOptionalCurrencyCode(
+      parsed.unitPriceCurrencyCode
+    );
 
     if (!variantId || quantity <= 0) return acc;
 
@@ -52,6 +73,8 @@ function sanitizeCartItems(value: unknown): StorefrontCartItem[] {
       productHandle: toOptionalString(parsed.productHandle),
       variantTitle: toOptionalString(parsed.variantTitle),
       productImageUrl: toOptionalString(parsed.productImageUrl),
+      unitPriceAmount,
+      unitPriceCurrencyCode,
     });
 
     return acc;
@@ -108,6 +131,13 @@ export function addItemToStorefrontCart(
       input.variantTitle?.trim() || existing.variantTitle;
     existing.productImageUrl =
       input.productImageUrl?.trim() || existing.productImageUrl;
+    const nextUnitPriceAmount = toNonNegativeNumber(input.unitPriceAmount);
+    if (nextUnitPriceAmount != null) {
+      existing.unitPriceAmount = nextUnitPriceAmount;
+    }
+    existing.unitPriceCurrencyCode =
+      toOptionalCurrencyCode(input.unitPriceCurrencyCode) ??
+      existing.unitPriceCurrencyCode;
   } else {
     items.push({
       variantId,
@@ -117,6 +147,10 @@ export function addItemToStorefrontCart(
       productHandle: input.productHandle?.trim() || undefined,
       variantTitle: input.variantTitle?.trim() || undefined,
       productImageUrl: input.productImageUrl?.trim() || undefined,
+      unitPriceAmount: toNonNegativeNumber(input.unitPriceAmount),
+      unitPriceCurrencyCode: toOptionalCurrencyCode(
+        input.unitPriceCurrencyCode
+      ),
     });
   }
 
@@ -163,6 +197,17 @@ export function removeStorefrontCartItem(variantId: string) {
 export function getStorefrontCartItemCount(items?: StorefrontCartItem[]) {
   const cartItems = items ?? readStorefrontCart();
   return cartItems.reduce((total, item) => total + item.quantity, 0);
+}
+
+export function getStorefrontCartSubtotal(items?: StorefrontCartItem[]) {
+  const cartItems = items ?? readStorefrontCart();
+  return cartItems.reduce((total, item) => {
+    if (item.unitPriceAmount == null) {
+      return total;
+    }
+
+    return total + item.unitPriceAmount * item.quantity;
+  }, 0);
 }
 
 export function subscribeToStorefrontCart(

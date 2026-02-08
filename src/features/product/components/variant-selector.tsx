@@ -129,6 +129,8 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
         productHandle={product.handle}
         variantTitle={selectedVariant?.title}
         productImageUrl={productImageUrl}
+        unitPriceAmount={selectedPrice?.amount}
+        unitPriceCurrencyCode={selectedPrice?.currencyCode}
         disabled={!selectedVariant || !isSelectedInStock}
       />
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { StoreProduct } from "@/lib/commerce/types";
-import { isVariantInStock } from "@/lib/commerce/utils";
+import { getVariantPriceAmount, isVariantInStock } from "@/lib/commerce/utils";
 import {
   addItemToStorefrontCart,
   readStorefrontCart,
@@ -40,6 +40,9 @@ export function HomeProductCard({
 
   const variantId = defaultVariant?.id ?? null;
   const variantTitle = defaultVariant?.title ?? undefined;
+  const variantPrice = defaultVariant
+    ? getVariantPriceAmount(defaultVariant, currencyCode)
+    : null;
   const productImageUrl =
     product.images?.[0]?.url ?? product.thumbnail ?? undefined;
 
@@ -65,6 +68,8 @@ export function HomeProductCard({
       productHandle: product.handle,
       variantTitle,
       productImageUrl,
+      unitPriceAmount: variantPrice?.amount,
+      unitPriceCurrencyCode: variantPrice?.currencyCode,
     });
 
     setIsAdded(true);
