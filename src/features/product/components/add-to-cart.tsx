@@ -8,6 +8,7 @@ type AddToCartButtonProps = {
   productTitle?: string;
   productHandle?: string;
   variantTitle?: string | null;
+  productImageUrl?: string;
   disabled?: boolean;
 };
 export function AddToCartButton({
@@ -15,6 +16,7 @@ export function AddToCartButton({
   productTitle,
   productHandle,
   variantTitle,
+  productImageUrl,
   disabled,
 }: AddToCartButtonProps) {
   const [status, setStatus] = useState<"idle" | "added" | "error">("idle");
@@ -29,6 +31,7 @@ export function AddToCartButton({
         productTitle,
         productHandle,
         variantTitle: variantTitle ?? undefined,
+        productImageUrl,
       });
       setStatus("added");
       window.setTimeout(() => setStatus("idle"), 2000);

@@ -9,6 +9,7 @@ export type StorefrontCartItem = {
   productTitle?: string;
   productHandle?: string;
   variantTitle?: string;
+  productImageUrl?: string;
 };
 
 type AddStorefrontCartItemInput = {
@@ -18,6 +19,7 @@ type AddStorefrontCartItemInput = {
   productTitle?: string;
   productHandle?: string;
   variantTitle?: string;
+  productImageUrl?: string;
 };
 
 function toPositiveInteger(value: unknown) {
@@ -49,6 +51,7 @@ function sanitizeCartItems(value: unknown): StorefrontCartItem[] {
       productTitle: toOptionalString(parsed.productTitle),
       productHandle: toOptionalString(parsed.productHandle),
       variantTitle: toOptionalString(parsed.variantTitle),
+      productImageUrl: toOptionalString(parsed.productImageUrl),
     });
 
     return acc;
@@ -103,6 +106,8 @@ export function addItemToStorefrontCart(
       input.productHandle?.trim() || existing.productHandle;
     existing.variantTitle =
       input.variantTitle?.trim() || existing.variantTitle;
+    existing.productImageUrl =
+      input.productImageUrl?.trim() || existing.productImageUrl;
   } else {
     items.push({
       variantId,
@@ -111,6 +116,7 @@ export function addItemToStorefrontCart(
       productTitle: input.productTitle?.trim() || undefined,
       productHandle: input.productHandle?.trim() || undefined,
       variantTitle: input.variantTitle?.trim() || undefined,
+      productImageUrl: input.productImageUrl?.trim() || undefined,
     });
   }
 

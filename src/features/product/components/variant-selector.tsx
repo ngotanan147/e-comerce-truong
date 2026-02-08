@@ -52,6 +52,8 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
   const selectedPrice = selectedVariant
     ? getVariantPriceAmount(selectedVariant, currencyCode)
     : getProductMinPrice(product, currencyCode);
+  const productImageUrl =
+    product.images?.[0]?.url ?? product.thumbnail ?? undefined;
 
   const selectionComplete = options.every((option) => selections[option.title]);
   const isSelectedInStock = selectedVariant
@@ -126,6 +128,7 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
         productTitle={product.title}
         productHandle={product.handle}
         variantTitle={selectedVariant?.title}
+        productImageUrl={productImageUrl}
         disabled={!selectedVariant || !isSelectedInStock}
       />
     </div>

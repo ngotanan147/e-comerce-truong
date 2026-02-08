@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -18,6 +19,10 @@ function getItemTitle(item: StorefrontCartItem) {
 
 function getItemVariantLabel(item: StorefrontCartItem) {
   return item.variantTitle ?? `Variant ${item.variantId}`;
+}
+
+function getItemImageUrl(item: StorefrontCartItem) {
+  return item.productImageUrl;
 }
 
 export function CartPageClient() {
@@ -72,74 +77,95 @@ export function CartPageClient() {
       </header>
 
       <div className="space-y-4">
-        {items.map((item) => (
-          <article
-            key={item.variantId}
-            className="surface-card rounded-2xl p-5"
-          >
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-[var(--text)]">
-                  {getItemTitle(item)}
-                </p>
-                <p className="text-muted text-xs uppercase tracking-[0.2em]">
-                  {getItemVariantLabel(item)}
-                </p>
-                <p className="text-muted text-xs">ID: {item.variantId}</p>
-                {item.productHandle ? (
-                  <Link
-                    href={`/p/${item.productHandle}`}
-                    className="focus-accent text-xs font-semibold uppercase tracking-[0.2em] text-[var(--primary-hover)] hover:text-[var(--accent)]"
-                  >
-                    View product
-                  </Link>
-                ) : null}
-              </div>
+        {items.map((item) => {
+          const imageUrl = getItemImageUrl(item);
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center rounded-full border border-subtle">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStorefrontCartItemQuantity(
-                        item.variantId,
-                        item.quantity - 1
-                      )
-                    }
-                    className="focus-accent inline-flex h-9 w-9 items-center justify-center rounded-l-full text-lg text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-                    aria-label={`Decrease quantity for ${getItemTitle(item)}`}
-                  >
-                    -
-                  </button>
-                  <span className="min-w-10 text-center text-sm font-semibold text-[var(--text)]">
-                    {item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStorefrontCartItemQuantity(
-                        item.variantId,
-                        item.quantity + 1
-                      )
-                    }
-                    className="focus-accent inline-flex h-9 w-9 items-center justify-center rounded-r-full text-lg text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-                    aria-label={`Increase quantity for ${getItemTitle(item)}`}
-                  >
-                    +
-                  </button>
+          return (
+            <article
+              key={item.variantId}
+              className="surface-card rounded-2xl p-5"
+            >
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-[var(--surface-2)]">
+                    {imageUrl ? (
+                      <Image
+                        src={imageUrl}
+                        alt={getItemTitle(item)}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="text-muted flex h-full w-full items-center justify-center px-1 text-center text-[10px] uppercase tracking-[0.12em]">
+                        No image
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-[var(--text)]">
+                      {getItemTitle(item)}
+                    </p>
+                    <p className="text-muted text-xs uppercase tracking-[0.2em]">
+                      {getItemVariantLabel(item)}
+                    </p>
+                    {item.productHandle ? (
+                      <Link
+                        href={`/p/${item.productHandle}`}
+                        className="focus-accent text-xs font-semibold uppercase tracking-[0.2em] text-[var(--primary-hover)] hover:text-[var(--accent)]"
+                      >
+                        View product
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => removeStorefrontCartItem(item.variantId)}
-                  className="focus-accent inline-flex h-9 items-center justify-center rounded-full border border-subtle px-4 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-                >
-                  Remove
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="inline-flex items-center rounded-full border border-subtle">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStorefrontCartItemQuantity(
+                          item.variantId,
+                          item.quantity - 1
+                        )
+                      }
+                      className="focus-accent inline-flex h-9 w-9 items-center justify-center rounded-l-full text-lg text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                      aria-label={`Decrease quantity for ${getItemTitle(item)}`}
+                    >
+                      -
+                    </button>
+                    <span className="min-w-10 text-center text-sm font-semibold text-[var(--text)]">
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStorefrontCartItemQuantity(
+                          item.variantId,
+                          item.quantity + 1
+                        )
+                      }
+                      className="focus-accent inline-flex h-9 w-9 items-center justify-center rounded-r-full text-lg text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                      aria-label={`Increase quantity for ${getItemTitle(item)}`}
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => removeStorefrontCartItem(item.variantId)}
+                    className="focus-accent inline-flex h-9 items-center justify-center rounded-full border border-subtle px-4 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </section>
   );
