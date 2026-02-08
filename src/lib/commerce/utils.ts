@@ -175,7 +175,7 @@ export function formatPrice(price: PriceAmount | null) {
     style: "currency",
     currency: price.currencyCode,
     maximumFractionDigits: 0,
-  }).format(price.amount / 100);
+  }).format(price.amount);
 }
 
 export function sortProducts(
