@@ -9,7 +9,7 @@ import type {
 import { normalizeHandle } from "./utils";
 
 const PRODUCT_FIELDS =
-  "*variants.calculated_price,+variants.inventory_quantity,*options";
+  "*variants.calculated_price,+variants.inventory_quantity,*options,+thumbnail,*images";
 
 let cachedRegion: StoreRegion | null = null;
 const VIETNAM_COUNTRY_CODE = "vn";
