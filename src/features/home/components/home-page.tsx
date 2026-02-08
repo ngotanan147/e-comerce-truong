@@ -18,7 +18,11 @@ import type {
   StoreProduct,
   StoreProductCategory,
 } from "@/lib/commerce/types";
-import { normalizeHandle, sortProducts } from "@/lib/commerce/utils";
+import {
+  filterProductsByQuery,
+  normalizeHandle,
+  sortProducts,
+} from "@/lib/commerce/utils";
 
 const HOMEPAGE_PRODUCTS_LIMIT = 24;
 const HOMEPAGE_CATEGORIES_LIMIT = 8;
@@ -26,6 +30,7 @@ const PRODUCTS_ANCHOR_ID = "products";
 
 type HomeSearchParams = {
   collection?: string | string[];
+  q?: string | string[];
   sort?: string | string[];
 };
 
@@ -74,6 +79,7 @@ export default async function Home({
   const activeCollectionSlug = normalizeHandle(
     getParam(resolvedSearchParams.collection, "")
   );
+  const activeSearchQuery = getParam(resolvedSearchParams.q, "").trim();
   const sortKey: SortKey =
     getParam(resolvedSearchParams.sort, "newest") === "price"
       ? "price"
@@ -144,7 +150,10 @@ export default async function Home({
         products = await listProducts({
           regionId,
           categoryId: activeCategory?.id,
-          limit: activeCategory ? 100 : HOMEPAGE_PRODUCTS_LIMIT,
+          limit:
+            activeCategory || activeSearchQuery
+              ? 100
+              : HOMEPAGE_PRODUCTS_LIMIT,
         });
 
         if (activeCategory && activeCollectionSlug) {
@@ -162,7 +171,10 @@ export default async function Home({
     productsError = true;
   }
 
-  const sortedProducts = sortProducts(products, sortKey, currencyCode);
+  const filteredProducts = activeSearchQuery
+    ? filterProductsByQuery(products, activeSearchQuery)
+    : products;
+  const sortedProducts = sortProducts(filteredProducts, sortKey, currencyCode);
   const activeCollectionName = activeCategory?.name ?? null;
   const hasUnknownCollectionFilter = Boolean(
     activeCollectionSlug && !activeCategory
@@ -257,6 +269,7 @@ export default async function Home({
                   collections={collectionOptions}
                   activeCollectionSlug={activeCollectionSlug || null}
                   activeCollectionName={activeCollectionName}
+                  activeSearchQuery={activeSearchQuery}
                   productsAnchorId={PRODUCTS_ANCHOR_ID}
                 />
               </div>
@@ -267,6 +280,7 @@ export default async function Home({
                 collections={collectionOptions}
                 activeCollectionSlug={activeCollectionSlug || null}
                 activeCollectionName={activeCollectionName}
+                activeSearchQuery={activeSearchQuery}
                 resultsCount={sortedProducts.length}
                 sortKey={sortKey}
                 productsAnchorId={PRODUCTS_ANCHOR_ID}
@@ -302,7 +316,9 @@ export default async function Home({
                     description={
                       productsError
                         ? "Products are temporarily unavailable. Please check your commerce connection."
-                        : "Try clearing filters or selecting another collection."
+                        : activeSearchQuery
+                          ? "Try a different keyword or clear search filters."
+                          : "Try clearing filters or selecting another collection."
                     }
                   />
                 </div>

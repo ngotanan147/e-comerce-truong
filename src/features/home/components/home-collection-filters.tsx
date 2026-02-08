@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 export type HomeCollectionOption = {
   id: string;
@@ -14,6 +14,7 @@ type SortKey = "newest" | "price";
 
 type QueryUpdate = {
   collection?: string | null;
+  query?: string | null;
   sort?: SortKey | null;
 };
 
@@ -56,6 +57,15 @@ function useHomeFilterQuery(productsAnchorId: string) {
       }
     }
 
+    if ("query" in update) {
+      const nextQuery = update.query?.trim();
+      if (nextQuery) {
+        params.set("q", nextQuery);
+      } else {
+        params.delete("q");
+      }
+    }
+
     const query = params.toString();
     const href = query ? `${pathname}?${query}` : pathname;
 
@@ -74,10 +84,14 @@ function useHomeFilterQuery(productsAnchorId: string) {
       updateQuery({ collection }, options),
     setSort: (sort: SortKey, options?: UpdateOptions) =>
       updateQuery({ sort }, options),
+    setQuery: (query: string | null, options?: UpdateOptions) =>
+      updateQuery({ query }, options),
     clearCollection: (options?: UpdateOptions) =>
       updateQuery({ collection: null }, options),
+    clearQuery: (options?: UpdateOptions) =>
+      updateQuery({ query: null }, options),
     clearAll: (options?: UpdateOptions) =>
-      updateQuery({ collection: null }, options),
+      updateQuery({ collection: null, query: null }, options),
   };
 }
 
@@ -149,15 +163,23 @@ export function HomeCollectionTiles({
 
 type SidebarProps = CommonProps & {
   activeCollectionName: string | null;
+  activeSearchQuery: string;
 };
 
 export function HomeProductsFilterSidebar({
   collections,
   activeCollectionSlug,
   activeCollectionName,
+  activeSearchQuery,
   productsAnchorId,
 }: SidebarProps) {
-  const { clearAll, setCollection } = useHomeFilterQuery(productsAnchorId);
+  const { clearAll, clearQuery, setCollection, setQuery } =
+    useHomeFilterQuery(productsAnchorId);
+  const [searchDraft, setSearchDraft] = useState(activeSearchQuery);
+
+  useEffect(() => {
+    setSearchDraft(activeSearchQuery);
+  }, [activeSearchQuery]);
 
   return (
     <div className="space-y-5">
@@ -165,6 +187,51 @@ export function HomeProductsFilterSidebar({
         <p className="text-muted text-xs font-semibold uppercase tracking-[0.2em]">
           Filters
         </p>
+      </div>
+
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold text-[var(--text)]">Search</h3>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setQuery(searchDraft, { scrollToProducts: true });
+          }}
+          className="space-y-2"
+        >
+          <label className="sr-only" htmlFor="home-filter-search">
+            Search products
+          </label>
+          <input
+            id="home-filter-search"
+            value={searchDraft}
+            onChange={(event) => setSearchDraft(event.target.value)}
+            placeholder="Search by name or handle"
+            className="focus-accent w-full rounded-xl border border-subtle bg-[var(--surface-1)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              className="focus-accent rounded-full border border-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)] transition hover:border-[var(--primary-hover)]"
+            >
+              Apply
+            </button>
+            {activeSearchQuery ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchDraft("");
+                  clearQuery({ scrollToProducts: true });
+                }}
+                className="focus-accent rounded-full border border-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)] transition hover:border-[var(--primary-hover)]"
+              >
+                Clear search
+              </button>
+            ) : null}
+          </div>
+        </form>
+      </div>
+
+      <div className="space-y-1 border-t border-subtle pt-4">
         <h3 className="text-lg font-semibold text-[var(--text)]">Collection</h3>
       </div>
 
@@ -195,14 +262,22 @@ export function HomeProductsFilterSidebar({
         </p>
       )}
 
-      {activeCollectionSlug ? (
+      {activeCollectionSlug || activeSearchQuery ? (
         <div className="space-y-3 border-t border-subtle pt-4">
-          <p className="text-muted text-xs">
-            Active:{" "}
-            <span className="text-[var(--text)]">
-              {activeCollectionName ?? activeCollectionSlug}
-            </span>
-          </p>
+          {activeCollectionSlug ? (
+            <p className="text-muted text-xs">
+              Active collection:{" "}
+              <span className="text-[var(--text)]">
+                {activeCollectionName ?? activeCollectionSlug}
+              </span>
+            </p>
+          ) : null}
+          {activeSearchQuery ? (
+            <p className="text-muted text-xs">
+              Active search:{" "}
+              <span className="text-[var(--text)]">{activeSearchQuery}</span>
+            </p>
+          ) : null}
           <button
             type="button"
             onClick={() => clearAll({ scrollToProducts: true })}
@@ -210,12 +285,14 @@ export function HomeProductsFilterSidebar({
           >
             Clear all
           </button>
-          <Link
-            href={`/c/${activeCollectionSlug}`}
-            className="text-muted focus-accent inline-flex text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--border)] underline-offset-4 transition hover:text-[var(--text)]"
-          >
-            View all on collection page
-          </Link>
+          {activeCollectionSlug ? (
+            <Link
+              href={`/c/${activeCollectionSlug}`}
+              className="text-muted focus-accent inline-flex text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--border)] underline-offset-4 transition hover:text-[var(--text)]"
+            >
+              View all on collection page
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -224,6 +301,7 @@ export function HomeProductsFilterSidebar({
 
 type ToolbarProps = CommonProps & {
   activeCollectionName: string | null;
+  activeSearchQuery: string;
   resultsCount: number;
   sortKey: SortKey;
 };
@@ -232,20 +310,28 @@ export function HomeProductsToolbar({
   collections,
   activeCollectionSlug,
   activeCollectionName,
+  activeSearchQuery,
   resultsCount,
   sortKey,
   productsAnchorId,
 }: ToolbarProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [mobileSearchDraft, setMobileSearchDraft] = useState(activeSearchQuery);
   const {
     clearAll,
     clearCollection,
+    clearQuery,
     isPending,
     setCollection,
+    setQuery,
     setSort,
   } = useHomeFilterQuery(productsAnchorId);
 
   const activeLabel = activeCollectionName ?? activeCollectionSlug;
+
+  useEffect(() => {
+    setMobileSearchDraft(activeSearchQuery);
+  }, [activeSearchQuery]);
 
   return (
     <div className="space-y-4">
@@ -294,18 +380,36 @@ export function HomeProductsToolbar({
         </div>
       </div>
 
-      {activeCollectionSlug ? (
+      {activeCollectionSlug || activeSearchQuery ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-subtle bg-[var(--surface-1)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)]">
-            Collection: {activeLabel}
-          </span>
-          <button
-            type="button"
-            onClick={() => clearCollection({ scrollToProducts: false })}
-            className="focus-accent rounded-full border border-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)] transition hover:border-[var(--primary-hover)]"
-          >
-            Clear
-          </button>
+          {activeCollectionSlug ? (
+            <>
+              <span className="rounded-full border border-subtle bg-[var(--surface-1)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)]">
+                Collection: {activeLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => clearCollection({ scrollToProducts: false })}
+                className="focus-accent rounded-full border border-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)] transition hover:border-[var(--primary-hover)]"
+              >
+                Clear collection
+              </button>
+            </>
+          ) : null}
+          {activeSearchQuery ? (
+            <>
+              <span className="rounded-full border border-subtle bg-[var(--surface-1)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)]">
+                Search: {activeSearchQuery}
+              </span>
+              <button
+                type="button"
+                onClick={() => clearQuery({ scrollToProducts: false })}
+                className="focus-accent rounded-full border border-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)] transition hover:border-[var(--primary-hover)]"
+              >
+                Clear search
+              </button>
+            </>
+          ) : null}
           <button
             type="button"
             onClick={() => clearAll({ scrollToProducts: false })}
@@ -345,6 +449,47 @@ export function HomeProductsToolbar({
                 Close
               </button>
             </div>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setQuery(mobileSearchDraft, { scrollToProducts: true });
+                setIsSheetOpen(false);
+              }}
+              className="mb-4 space-y-2"
+            >
+              <label className="sr-only" htmlFor="mobile-filter-search">
+                Search products
+              </label>
+              <input
+                id="mobile-filter-search"
+                value={mobileSearchDraft}
+                onChange={(event) => setMobileSearchDraft(event.target.value)}
+                placeholder="Search by name or handle"
+                className="focus-accent w-full rounded-xl border border-subtle bg-[var(--surface-1)] px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]"
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  className="focus-accent rounded-full border border-subtle px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)]"
+                >
+                  Apply search
+                </button>
+                {activeSearchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileSearchDraft("");
+                      clearQuery({ scrollToProducts: true });
+                      setIsSheetOpen(false);
+                    }}
+                    className="focus-accent rounded-full border border-subtle px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--text)]"
+                  >
+                    Clear search
+                  </button>
+                ) : null}
+              </div>
+            </form>
 
             <div className="flex flex-col gap-2">
               {collections.map((collection) => {
