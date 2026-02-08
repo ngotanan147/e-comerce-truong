@@ -123,6 +123,9 @@ export function VariantSelector({ product, currencyCode }: VariantSelectorProps)
 
       <AddToCartButton
         variantId={selectedVariant?.id ?? null}
+        productTitle={product.title}
+        productHandle={product.handle}
+        variantTitle={selectedVariant?.title}
         disabled={!selectedVariant || !isSelectedInStock}
       />
     </div>

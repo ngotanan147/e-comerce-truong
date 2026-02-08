@@ -1,57 +1,35 @@
 "use client";
 
 import { useState } from "react";
-
-type CartItem = {
-  variantId: string;
-  quantity: number;
-  addedAt: string;
-};
+import { addItemToStorefrontCart } from "@/lib/storefront-cart";
 
 type AddToCartButtonProps = {
   variantId?: string | null;
+  productTitle?: string;
+  productHandle?: string;
+  variantTitle?: string | null;
   disabled?: boolean;
 };
-
-const CART_KEY = "storefront-cart";
-
-function readCart(): CartItem[] {
-  if (typeof window === "undefined") return [];
-  const stored = window.localStorage.getItem(CART_KEY);
-  if (!stored) return [];
-
-  try {
-    const parsed = JSON.parse(stored) as CartItem[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCart(items: CartItem[]) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(CART_KEY, JSON.stringify(items));
-}
-
-export function AddToCartButton({ variantId, disabled }: AddToCartButtonProps) {
+export function AddToCartButton({
+  variantId,
+  productTitle,
+  productHandle,
+  variantTitle,
+  disabled,
+}: AddToCartButtonProps) {
   const [status, setStatus] = useState<"idle" | "added" | "error">("idle");
 
   const handleAdd = () => {
     if (!variantId) return;
 
     try {
-      const cart = readCart();
-      const existing = cart.find((item) => item.variantId === variantId);
-      if (existing) {
-        existing.quantity += 1;
-      } else {
-        cart.push({
-          variantId,
-          quantity: 1,
-          addedAt: new Date().toISOString(),
-        });
-      }
-      writeCart(cart);
+      addItemToStorefrontCart({
+        variantId,
+        quantity: 1,
+        productTitle,
+        productHandle,
+        variantTitle: variantTitle ?? undefined,
+      });
       setStatus("added");
       window.setTimeout(() => setStatus("idle"), 2000);
     } catch {
