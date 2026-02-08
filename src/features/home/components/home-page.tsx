@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { EmptyState } from "@/shared/components/empty-state";
 import {
-  HomeCollectionTiles,
   HomeProductsFilterSidebar,
   HomeProductsToolbar,
   type HomeCollectionOption,
@@ -87,7 +86,6 @@ export default async function Home({
 
   let currencyCode = "USD";
   let productsError = false;
-  let categoriesError = false;
   let regionId: string | null = null;
   let activeCategory: StoreProductCategory | null = null;
 
@@ -105,7 +103,7 @@ export default async function Home({
   try {
     categories = await listCategories({ limit: HOMEPAGE_CATEGORIES_LIMIT });
   } catch {
-    categoriesError = true;
+    categories = [];
   }
 
   let collectionOptions: HomeCollectionOption[] = toCollectionOptions(categories);
@@ -199,51 +197,13 @@ export default async function Home({
               Search Products
             </Link>
             <Link
-              href="#collections"
+              href={`#${PRODUCTS_ANCHOR_ID}`}
               className="btn-secondary focus-accent inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition"
             >
-              View Categories
+              View Products
             </Link>
           </div>
         </div>
-      </section>
-
-      <section
-        id="collections"
-        className="content-wrap section-pad bg-[var(--bg-2)]"
-      >
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div className="space-y-2">
-            <p className="text-muted text-xs font-semibold uppercase tracking-[0.3em]">
-              Categories
-            </p>
-            <h2 className="text-2xl font-semibold text-[var(--text)]">
-              Shop by collection
-            </h2>
-          </div>
-          {activeCollectionSlug ? (
-            <Link
-              href={`/c/${activeCollectionSlug}`}
-              className="text-muted focus-accent text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--border)] underline-offset-4 transition hover:text-[var(--text)]"
-            >
-              View all
-            </Link>
-          ) : null}
-        </div>
-
-        {collectionOptions.length ? (
-          <HomeCollectionTiles
-            collections={collectionOptions}
-            activeCollectionSlug={activeCollectionSlug || null}
-            productsAnchorId={PRODUCTS_ANCHOR_ID}
-          />
-        ) : (
-          <div className="text-muted rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-1)] p-6 text-sm">
-            {categoriesError
-              ? "Categories are temporarily unavailable. Please try again later."
-              : "No categories found yet."}
-          </div>
-        )}
       </section>
 
       <section
