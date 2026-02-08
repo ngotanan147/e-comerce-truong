@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -7,9 +8,14 @@ import { formatPrice, getProductMinPrice } from "@/lib/commerce/utils";
 type ProductCardProps = {
   product: StoreProduct;
   currencyCode: string;
+  actions?: ReactNode;
 };
 
-export function ProductCard({ product, currencyCode }: ProductCardProps) {
+export function ProductCard({
+  product,
+  currencyCode,
+  actions,
+}: ProductCardProps) {
   const imageUrl = product.thumbnail ?? product.images?.[0]?.url ?? null;
   const price = getProductMinPrice(product, currencyCode);
 
@@ -50,6 +56,7 @@ export function ProductCard({ product, currencyCode }: ProductCardProps) {
         <p className="text-muted text-sm">
           {product.description ?? "A refined essential from our latest drop."}
         </p>
+        {actions ? <div className="mt-auto pt-3">{actions}</div> : null}
       </div>
     </article>
   );

@@ -6,7 +6,7 @@ import {
   HomeProductsToolbar,
   type HomeCollectionOption,
 } from "@/features/home/components/home-collection-filters";
-import { ProductCard } from "@/shared/components/product-card";
+import { HomeProductCard } from "@/features/home/components/home-product-card";
 import {
   getCategoryByHandle,
   getDefaultRegion,
@@ -258,7 +258,7 @@ export default async function Home({
               {sortedProducts.length ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {sortedProducts.map((product) => (
-                    <ProductCard
+                    <HomeProductCard
                       key={product.id}
                       product={product}
                       currencyCode={currencyCode}
