@@ -13,9 +13,13 @@ import {
   getSessionCustomer,
   loginCustomer,
   logoutCustomer,
+  requestCustomerPasswordReset,
   registerCustomer,
+  resetCustomerPassword,
   type StoreCustomer,
   type StorefrontLoginInput,
+  type StorefrontPasswordResetRequestInput,
+  type StorefrontPasswordResetUpdateInput,
   type StorefrontRegisterInput,
 } from "@/lib/commerce/store-auth";
 
@@ -32,6 +36,12 @@ type StorefrontAuthContextValue = {
   refreshSession: () => Promise<void>;
   login: (input: StorefrontLoginInput) => Promise<void>;
   register: (input: StorefrontRegisterInput) => Promise<void>;
+  requestPasswordReset: (
+    input: StorefrontPasswordResetRequestInput
+  ) => Promise<void>;
+  resetPasswordWithToken: (
+    input: StorefrontPasswordResetUpdateInput
+  ) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -123,6 +133,40 @@ export function StorefrontAuthProvider({
     }
   }, []);
 
+  const requestPasswordReset = useCallback(
+    async (input: StorefrontPasswordResetRequestInput) => {
+      setIsBusy(true);
+      setError(null);
+
+      try {
+        await requestCustomerPasswordReset(input);
+      } catch (nextError) {
+        setError(toErrorMessage(nextError));
+        throw nextError;
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    []
+  );
+
+  const resetPasswordWithToken = useCallback(
+    async (input: StorefrontPasswordResetUpdateInput) => {
+      setIsBusy(true);
+      setError(null);
+
+      try {
+        await resetCustomerPassword(input);
+      } catch (nextError) {
+        setError(toErrorMessage(nextError));
+        throw nextError;
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    []
+  );
+
   const value = useMemo<StorefrontAuthContextValue>(
     () => ({
       status,
@@ -132,9 +176,22 @@ export function StorefrontAuthProvider({
       refreshSession,
       login,
       register,
+      requestPasswordReset,
+      resetPasswordWithToken,
       logout,
     }),
-    [customer, error, isBusy, login, logout, refreshSession, register, status]
+    [
+      customer,
+      error,
+      isBusy,
+      login,
+      logout,
+      refreshSession,
+      register,
+      requestPasswordReset,
+      resetPasswordWithToken,
+      status,
+    ]
   );
 
   return (

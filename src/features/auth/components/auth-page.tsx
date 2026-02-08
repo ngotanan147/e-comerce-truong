@@ -159,6 +159,15 @@ export default function AuthPage() {
                     />
                   </label>
 
+                  <div className="flex justify-end">
+                    <Link
+                      href="/auth/reset-password"
+                      className="focus-accent text-xs font-medium uppercase tracking-[0.18em] text-[var(--text-muted)] transition hover:text-[var(--text)]"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+
                   <button
                     type="submit"
                     disabled={isBusy}

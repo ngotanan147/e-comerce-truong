@@ -9,6 +9,7 @@ type StorefrontRequestOptions = {
   body?: unknown;
   headers?: HeadersInit;
   allowUnauthorized?: boolean;
+  responseType?: "json" | "none";
 };
 
 export type StorefrontRegisterInput = {
@@ -19,6 +20,16 @@ export type StorefrontRegisterInput = {
 
 export type StorefrontLoginInput = {
   email: string;
+  password: string;
+};
+
+export type StorefrontPasswordResetRequestInput = {
+  email: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type StorefrontPasswordResetUpdateInput = {
+  token: string;
   password: string;
 };
 
@@ -55,25 +66,31 @@ function toErrorMessage(error: unknown) {
 }
 
 async function parseApiError(response: Response) {
-  try {
-    const payload = (await response.json()) as { message?: unknown };
-    if (typeof payload.message === "string" && payload.message.trim()) {
-      return payload.message;
+  const bodyText = await response.text();
+
+  if (bodyText.trim()) {
+    try {
+      const payload = JSON.parse(bodyText) as { message?: unknown };
+      if (typeof payload.message === "string" && payload.message.trim()) {
+        return payload.message;
+      }
+    } catch {
+      // Non-JSON error payloads can still provide useful text.
     }
-  } catch {
-    // Ignore parse failures and use status fallback.
+
+    return bodyText.trim();
   }
 
   return `Request failed (${response.status}).`;
 }
 
-function getAuthToken(payload: AuthTokenResponse | null) {
-  const token = payload?.token?.trim();
-  if (!token) {
-    throw new Error("Auth token was not returned by the server.");
+function getResetToken(token: string) {
+  const normalized = token.trim();
+  if (!normalized) {
+    throw new Error("Reset token is required.");
   }
 
-  return token;
+  return normalized;
 }
 
 async function requestStorefront<T>(
@@ -108,11 +125,24 @@ async function requestStorefront<T>(
     throw new Error(await parseApiError(response));
   }
 
-  if (response.status === 204) {
+  if (options.responseType === "none" || response.status === 204) {
     return null as T;
   }
 
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    return null as T;
+  }
+}
+
+function getAuthToken(payload: AuthTokenResponse | null) {
+  const token = payload?.token?.trim();
+  if (!token) {
+    throw new Error("Auth token was not returned by the server.");
+  }
+
+  return token;
 }
 
 export async function getSessionCustomer() {
@@ -193,6 +223,42 @@ export async function logoutCustomer() {
     await requestStorefront("/auth/session", {
       method: "DELETE",
       allowUnauthorized: true,
+    });
+  } catch (error) {
+    throw new Error(toErrorMessage(error));
+  }
+}
+
+export async function requestCustomerPasswordReset(
+  input: StorefrontPasswordResetRequestInput
+) {
+  try {
+    await requestStorefront("/auth/customer/emailpass/reset-password", {
+      method: "POST",
+      body: {
+        identifier: input.email.trim(),
+        metadata: input.metadata ?? {},
+      },
+      responseType: "none",
+    });
+  } catch (error) {
+    throw new Error(toErrorMessage(error));
+  }
+}
+
+export async function resetCustomerPassword(
+  input: StorefrontPasswordResetUpdateInput
+) {
+  try {
+    await requestStorefront("/auth/customer/emailpass/update", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${getResetToken(input.token)}`,
+      },
+      body: {
+        password: input.password,
+      },
+      responseType: "none",
     });
   } catch (error) {
     throw new Error(toErrorMessage(error));
