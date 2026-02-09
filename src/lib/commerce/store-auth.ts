@@ -8,6 +8,7 @@ type StorefrontRequestOptions = {
   method?: "GET" | "POST" | "DELETE";
   body?: unknown;
   headers?: HeadersInit;
+  authToken?: string | null;
   allowUnauthorized?: boolean;
   responseType?: "json" | "none";
 };
@@ -32,6 +33,8 @@ export type StorefrontPasswordResetUpdateInput = {
   token: string;
   password: string;
 };
+
+const STOREFRONT_AUTH_TOKEN_KEY = "storefront-auth-token";
 
 function getCommerceBaseUrl() {
   return (
@@ -93,13 +96,45 @@ function getResetToken(token: string) {
   return normalized;
 }
 
+function readStoredAuthToken() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const stored = window.localStorage.getItem(STOREFRONT_AUTH_TOKEN_KEY);
+  const token = stored?.trim();
+  return token || null;
+}
+
+function persistAuthToken(token: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(STOREFRONT_AUTH_TOKEN_KEY, token);
+}
+
+function clearStoredAuthToken() {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.removeItem(STOREFRONT_AUTH_TOKEN_KEY);
+}
+
 async function requestStorefront<T>(
   path: string,
   options: StorefrontRequestOptions = {}
 ) {
   const headers = new Headers(options.headers);
+  const authToken = options.authToken?.trim();
+
   headers.set("Accept", "application/json");
   headers.set("x-publishable-api-key", getStorePublishableKey());
+
+  if (authToken && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${authToken}`);
+  }
 
   if (options.body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -146,10 +181,15 @@ function getAuthToken(payload: AuthTokenResponse | null) {
 }
 
 export async function getSessionCustomer() {
+  const authToken = readStoredAuthToken();
   const response = await requestStorefront<StoreCustomerResponse>(
     "/store/customers/me",
-    { allowUnauthorized: true }
+    { allowUnauthorized: true, authToken }
   );
+
+  if (!response?.customer && authToken) {
+    clearStoredAuthToken();
+  }
 
   return response?.customer ?? null;
 }
@@ -168,19 +208,28 @@ export async function loginCustomer(input: StorefrontLoginInput) {
     );
 
     const token = getAuthToken(authPayload);
-    await requestStorefront("/auth/session", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    try {
+      await requestStorefront("/auth/session", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        responseType: "none",
+      });
+    } catch {
+      // Continue with bearer fallback when session cookie propagation fails.
+    }
 
-    const customer = await getSessionCustomer();
-    if (!customer) {
+    const customer = await requestStorefront<StoreCustomerResponse>(
+      "/store/customers/me",
+      { allowUnauthorized: true, authToken: token }
+    );
+    if (!customer?.customer) {
       throw new Error("Login succeeded but no customer session is available.");
     }
 
-    return customer;
+    persistAuthToken(token);
+    return customer.customer;
   } catch (error) {
     throw new Error(toErrorMessage(error));
   }
@@ -220,9 +269,11 @@ export async function registerCustomer(input: StorefrontRegisterInput) {
 
 export async function logoutCustomer() {
   try {
+    clearStoredAuthToken();
     await requestStorefront("/auth/session", {
       method: "DELETE",
       allowUnauthorized: true,
+      responseType: "none",
     });
   } catch (error) {
     throw new Error(toErrorMessage(error));

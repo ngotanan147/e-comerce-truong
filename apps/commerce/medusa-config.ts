@@ -3,6 +3,7 @@ import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 
 const fileStorageProvider = process.env.FILE_STORAGE_PROVIDER
+const notificationProvider = process.env.NOTIFICATION_PROVIDER?.trim().toLowerCase()
 
 const localFileProvider = {
   resolve: "@medusajs/file-local",
@@ -43,6 +44,46 @@ const fileModule = fileProvider
     }
   : undefined
 
+const localNotificationProvider = {
+  resolve: "@medusajs/medusa/notification-local",
+  id: "local",
+  options: {
+    channels: ["email"],
+  },
+}
+
+const sendgridNotificationProvider = {
+  resolve: "@medusajs/medusa/notification-sendgrid",
+  id: "sendgrid",
+  options: {
+    channels: ["email"],
+    api_key: process.env.SENDGRID_API_KEY,
+    from: process.env.SENDGRID_FROM,
+  },
+}
+
+const hasSendgridConfig = Boolean(
+  process.env.SENDGRID_API_KEY?.trim() && process.env.SENDGRID_FROM?.trim()
+)
+
+const resolvedNotificationProvider =
+  notificationProvider === "local"
+    ? localNotificationProvider
+    : notificationProvider === "sendgrid"
+      ? sendgridNotificationProvider
+      : hasSendgridConfig
+        ? sendgridNotificationProvider
+        : localNotificationProvider
+
+const notificationModule = {
+  resolve: "@medusajs/medusa/notification",
+  options: {
+    providers: [resolvedNotificationProvider],
+  },
+}
+
+const modules = [notificationModule, ...(fileModule ? [fileModule] : [])]
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
@@ -54,5 +95,5 @@ module.exports = defineConfig({
       cookieSecret: process.env.COOKIE_SECRET || "supersecret",
     }
   },
-  ...(fileModule ? { modules: [fileModule] } : {}),
+  modules,
 })

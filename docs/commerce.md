@@ -62,6 +62,9 @@ Admin UI (default): `http://localhost:9000` (confirm in startup logs).
 - `REDIS_URL` (optional; without it Medusa uses a fake Redis instance).
 - `JWT_SECRET` and `COOKIE_SECRET` (required for auth/session).
 - `DB_NAME` (written by `medusa db:setup`).
+- `NOTIFICATION_PROVIDER` (`local` or `sendgrid`; defaults to `local` in template).
+- `STORE_PASSWORD_RESET_URL` (fallback absolute URL for reset emails, e.g. `http://localhost:3000/auth/reset-password`).
+- `SENDGRID_API_KEY` / `SENDGRID_FROM` (required when using SendGrid).
 
 ## Product Images / File Storage
 Medusa's File Module is configured via `FILE_STORAGE_PROVIDER`. When unset, Medusa uses its default module configuration.
@@ -82,6 +85,14 @@ Local files are written under `apps/commerce/static` (Medusa runs with `apps/com
 - `S3_BASE_URL` (required, public base URL or CDN for uploaded files)
 
 If you need private assets or signed URLs, additional backend logic is required (not present in this repo).
+
+## Password Reset Emails
+- The reset-password API emits `auth.password_reset`. This repo includes a subscriber that sends an email notification for that event.
+- In local dev, `NOTIFICATION_PROVIDER=local` logs send attempts instead of delivering real email.
+- For real delivery, set `NOTIFICATION_PROVIDER=sendgrid` and configure:
+  - `SENDGRID_API_KEY`
+  - `SENDGRID_FROM`
+- The storefront passes `metadata.reset_url`; backend also supports `STORE_PASSWORD_RESET_URL` as fallback and always appends the reset `token` query parameter.
 
 ### Storefront image allowlist (Next.js)
 The storefront uses `next/image`. Remote images must be allowlisted in `next.config.ts`.
