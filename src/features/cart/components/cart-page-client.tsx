@@ -13,6 +13,7 @@ import {
   subscribeToStorefrontCart,
   type StorefrontCartItem,
 } from "@/lib/storefront-cart";
+import { MockPaymentPanel } from "@/features/cart/components/mock-payment-panel";
 import { EmptyState } from "@/shared/components/empty-state";
 
 function getItemTitle(item: StorefrontCartItem) {
@@ -243,6 +244,10 @@ export function CartPageClient() {
           </p>
         </div>
       </aside>
+
+      <div className="ml-auto w-full max-w-lg">
+        <MockPaymentPanel items={items} />
+      </div>
     </section>
   );
 }

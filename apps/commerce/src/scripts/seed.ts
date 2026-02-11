@@ -55,6 +55,32 @@ const updateStoreCurrencies = createWorkflow(
   }
 );
 
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (
+    typeof error === "object" &&
+    error &&
+    "message" in error &&
+    typeof (error as { message?: unknown }).message === "string"
+  ) {
+    return (error as { message: string }).message;
+  }
+
+  return "";
+}
+
+function isAlreadyExistsError(error: unknown) {
+  const message = getErrorMessage(error).toLowerCase();
+  return (
+    message.includes("already exists") ||
+    message.includes("cannot create multiple links") ||
+    message.includes("already assigned")
+  );
+}
+
 export default async function seedDemoData({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const link = container.resolve(ContainerRegistrationKeys.LINK);
@@ -111,28 +137,65 @@ export default async function seedDemoData({ container }: ExecArgs) {
     },
   });
   logger.info("Seeding region data...");
-  const { result: regionResult } = await createRegionsWorkflow(container).run({
-    input: {
-      regions: [
-        {
-          name: "Vietnam",
-          currency_code: "usd",
-          countries,
-          payment_providers: ["pp_system_default"],
-        },
-      ],
-    },
+  const { data: existingRegions } = await query.graph({
+    entity: "region",
+    fields: ["id", "name", "currency_code", "countries.iso_2"],
   });
-  const region = regionResult[0];
+
+  const regionWithVietnamCountry = (
+    (existingRegions as
+      | {
+          id: string;
+          name?: string | null;
+          countries?: { iso_2?: string | null }[] | null;
+        }[]
+      | undefined) ?? []
+  ).find((existingRegion) =>
+    (existingRegion.countries ?? []).some(
+      (country) => country?.iso_2?.trim().toLowerCase() === "vn"
+    )
+  );
+
+  let region: { id: string };
+  if (regionWithVietnamCountry) {
+    region = { id: regionWithVietnamCountry.id };
+    logger.info(
+      `Using existing Vietnam region for seed: ${regionWithVietnamCountry.id}`
+    );
+  } else {
+    const { result: regionResult } = await createRegionsWorkflow(container).run({
+      input: {
+        regions: [
+          {
+            name: "Vietnam",
+            currency_code: "usd",
+            countries,
+            payment_providers: ["pp_system_default"],
+          },
+        ],
+      },
+    });
+    region = { id: regionResult[0].id };
+    logger.info("Created Vietnam region for seed.");
+  }
   logger.info("Finished seeding regions.");
 
   logger.info("Seeding tax regions...");
-  await createTaxRegionsWorkflow(container).run({
-    input: countries.map((country_code) => ({
-      country_code,
-      provider_id: "tp_system",
-    })),
-  });
+  try {
+    await createTaxRegionsWorkflow(container).run({
+      input: countries.map((country_code) => ({
+        country_code,
+        provider_id: "tp_system",
+      })),
+    });
+  } catch (error) {
+    const message = getErrorMessage(error);
+    if (message.toLowerCase().includes("already exists")) {
+      logger.warn("Tax regions already exist. Skipping tax region creation.");
+    } else {
+      throw error;
+    }
+  }
   logger.info("Finished seeding tax regions.");
 
   logger.info("Seeding stock location data...");
@@ -163,14 +226,20 @@ export default async function seedDemoData({ container }: ExecArgs) {
     },
   });
 
-  await link.create({
-    [Modules.STOCK_LOCATION]: {
-      stock_location_id: stockLocation.id,
-    },
-    [Modules.FULFILLMENT]: {
-      fulfillment_provider_id: "manual_manual",
-    },
-  });
+  try {
+    await link.create({
+      [Modules.STOCK_LOCATION]: {
+        stock_location_id: stockLocation.id,
+      },
+      [Modules.FULFILLMENT]: {
+        fulfillment_provider_id: "manual_manual",
+      },
+    });
+  } catch (error) {
+    if (!isAlreadyExistsError(error)) {
+      throw error;
+    }
+  }
 
   logger.info("Seeding fulfillment data...");
   const shippingProfiles = await fulfillmentModuleService.listShippingProfiles({
@@ -193,111 +262,176 @@ export default async function seedDemoData({ container }: ExecArgs) {
     shippingProfile = shippingProfileResult[0];
   }
 
-  const fulfillmentSet = await fulfillmentModuleService.createFulfillmentSets({
-    name: "Vietnam Warehouse delivery",
-    type: "shipping",
-    service_zones: [
-      {
-        name: "Vietnam",
-        geo_zones: [
-          {
-            country_code: "vn",
-            type: "country",
-          },
-        ],
-      },
-    ],
-  });
-
-  await link.create({
-    [Modules.STOCK_LOCATION]: {
-      stock_location_id: stockLocation.id,
-    },
-    [Modules.FULFILLMENT]: {
-      fulfillment_set_id: fulfillmentSet.id,
-    },
-  });
-
-  await createShippingOptionsWorkflow(container).run({
-    input: [
-      {
-        name: "Standard Shipping",
-        price_type: "flat",
-        provider_id: "manual_manual",
-        service_zone_id: fulfillmentSet.service_zones[0].id,
-        shipping_profile_id: shippingProfile.id,
-        type: {
-          label: "Standard",
-          description: "Ship in 2-3 days.",
-          code: "standard",
+  let fulfillmentSet: { id: string; service_zones: { id: string }[] };
+  try {
+    fulfillmentSet = await fulfillmentModuleService.createFulfillmentSets({
+      name: "Vietnam Warehouse delivery",
+      type: "shipping",
+      service_zones: [
+        {
+          name: "Vietnam",
+          geo_zones: [
+            {
+              country_code: "vn",
+              type: "country",
+            },
+          ],
         },
-        prices: [
-          {
-            currency_code: "usd",
-            amount: 10,
-          },
-          {
-            currency_code: "eur",
-            amount: 10,
-          },
-          {
-            region_id: region.id,
-            amount: 10,
-          },
-        ],
-        rules: [
-          {
-            attribute: "enabled_in_store",
-            value: "true",
-            operator: "eq",
-          },
-          {
-            attribute: "is_return",
-            value: "false",
-            operator: "eq",
-          },
-        ],
+      ],
+    });
+  } catch (error) {
+    if (!isAlreadyExistsError(error)) {
+      throw error;
+    }
+
+    const existingFulfillmentSets =
+      await fulfillmentModuleService.listFulfillmentSets({
+        name: "Vietnam Warehouse delivery",
+      });
+
+    const existingFulfillmentSet = existingFulfillmentSets[0];
+    if (!existingFulfillmentSet) {
+      throw error;
+    }
+
+    const { data: existingFulfillmentSetGraph } = await query.graph({
+      entity: "fulfillment_set",
+      fields: ["id", "service_zones.id"],
+      filters: {
+        id: existingFulfillmentSet.id,
       },
-      {
-        name: "Express Shipping",
-        price_type: "flat",
-        provider_id: "manual_manual",
-        service_zone_id: fulfillmentSet.service_zones[0].id,
-        shipping_profile_id: shippingProfile.id,
-        type: {
-          label: "Express",
-          description: "Ship in 24 hours.",
-          code: "express",
+    });
+
+    const existingServiceZones =
+      ((existingFulfillmentSetGraph as
+        | {
+            id: string;
+            service_zones?: { id: string }[] | null;
+          }[]
+        | undefined)?.[0]?.service_zones ?? []) as { id: string }[];
+
+    fulfillmentSet = {
+      id: existingFulfillmentSet.id,
+      service_zones: existingServiceZones,
+    };
+    logger.warn(
+      `Fulfillment set already exists. Reusing ${existingFulfillmentSet.id}.`
+    );
+  }
+
+  try {
+    await link.create({
+      [Modules.STOCK_LOCATION]: {
+        stock_location_id: stockLocation.id,
+      },
+      [Modules.FULFILLMENT]: {
+        fulfillment_set_id: fulfillmentSet.id,
+      },
+    });
+  } catch (error) {
+    if (!isAlreadyExistsError(error)) {
+      throw error;
+    }
+  }
+
+  const serviceZoneId = fulfillmentSet.service_zones?.[0]?.id;
+  if (!serviceZoneId) {
+    throw new Error(
+      "Could not resolve a service zone for shipping option seeding."
+    );
+  }
+
+  try {
+    await createShippingOptionsWorkflow(container).run({
+      input: [
+        {
+          name: "Standard Shipping",
+          price_type: "flat",
+          provider_id: "manual_manual",
+          service_zone_id: serviceZoneId,
+          shipping_profile_id: shippingProfile.id,
+          type: {
+            label: "Standard",
+            description: "Ship in 2-3 days.",
+            code: "standard",
+          },
+          prices: [
+            {
+              currency_code: "usd",
+              amount: 10,
+            },
+            {
+              currency_code: "eur",
+              amount: 10,
+            },
+            {
+              region_id: region.id,
+              amount: 10,
+            },
+          ],
+          rules: [
+            {
+              attribute: "enabled_in_store",
+              value: "true",
+              operator: "eq",
+            },
+            {
+              attribute: "is_return",
+              value: "false",
+              operator: "eq",
+            },
+          ],
         },
-        prices: [
-          {
-            currency_code: "usd",
-            amount: 10,
+        {
+          name: "Express Shipping",
+          price_type: "flat",
+          provider_id: "manual_manual",
+          service_zone_id: serviceZoneId,
+          shipping_profile_id: shippingProfile.id,
+          type: {
+            label: "Express",
+            description: "Ship in 24 hours.",
+            code: "express",
           },
-          {
-            currency_code: "eur",
-            amount: 10,
-          },
-          {
-            region_id: region.id,
-            amount: 10,
-          },
-        ],
-        rules: [
-          {
-            attribute: "enabled_in_store",
-            value: "true",
-            operator: "eq",
-          },
-          {
-            attribute: "is_return",
-            value: "false",
-            operator: "eq",
-          },
-        ],
-      },
-    ],
-  });
+          prices: [
+            {
+              currency_code: "usd",
+              amount: 10,
+            },
+            {
+              currency_code: "eur",
+              amount: 10,
+            },
+            {
+              region_id: region.id,
+              amount: 10,
+            },
+          ],
+          rules: [
+            {
+              attribute: "enabled_in_store",
+              value: "true",
+              operator: "eq",
+            },
+            {
+              attribute: "is_return",
+              value: "false",
+              operator: "eq",
+            },
+          ],
+        },
+      ],
+    });
+  } catch (error) {
+    const message = getErrorMessage(error);
+    if (message.toLowerCase().includes("already exists")) {
+      logger.warn(
+        "Shipping options already exist. Skipping shipping option creation."
+      );
+    } else {
+      throw error;
+    }
+  }
   logger.info("Finished seeding fulfillment data.");
 
   await linkSalesChannelsToStockLocationWorkflow(container).run({
@@ -348,30 +482,44 @@ export default async function seedDemoData({ container }: ExecArgs) {
 
   logger.info("Seeding product data...");
 
-  const { result: categoryResult } = await createProductCategoriesWorkflow(
-    container
-  ).run({
-    input: {
-      product_categories: [
-        {
-          name: "Shirts",
-          is_active: true,
-        },
-        {
-          name: "Sweatshirts",
-          is_active: true,
-        },
-        {
-          name: "Pants",
-          is_active: true,
-        },
-        {
-          name: "Merch",
-          is_active: true,
-        },
-      ],
-    },
-  });
+  let categoryResult: { id: string; name: string }[] = [];
+  try {
+    const { result } = await createProductCategoriesWorkflow(
+      container
+    ).run({
+      input: {
+        product_categories: [
+          {
+            name: "Shirts",
+            is_active: true,
+          },
+          {
+            name: "Sweatshirts",
+            is_active: true,
+          },
+          {
+            name: "Pants",
+            is_active: true,
+          },
+          {
+            name: "Merch",
+            is_active: true,
+          },
+        ],
+      },
+    });
+    categoryResult = result;
+  } catch (error) {
+    const message = getErrorMessage(error);
+    if (message.toLowerCase().includes("already exists")) {
+      logger.warn(
+        "Product categories already exist. Skipping product and inventory seeding to keep local seed rerunnable."
+      );
+      return;
+    }
+
+    throw error;
+  }
 
   await createProductsWorkflow(container).run({
     input: {

@@ -89,3 +89,79 @@ export type StoreCustomer = {
 export type StoreCustomerResponse = {
   customer: StoreCustomer;
 };
+
+export type StoreCartAddress = {
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  company?: string;
+  address_1?: string;
+  address_2?: string;
+  city?: string;
+  country_code?: string;
+  province?: string;
+  postal_code?: string;
+};
+
+export type StoreCreateCartInput = {
+  region_id: string;
+  sales_channel_id?: string;
+  email?: string;
+  shipping_address?: StoreCartAddress;
+  billing_address?: StoreCartAddress;
+};
+
+export type StoreCreateCartResponse = {
+  cart: {
+    id: string;
+    region_id?: string;
+  };
+};
+
+export type StoreCreateCartLineItemInput = {
+  variant_id: string;
+  quantity: number;
+};
+
+export type StoreShippingOption = {
+  id: string;
+  name?: string;
+};
+
+export type StoreShippingOptionListResponse = {
+  shipping_options: StoreShippingOption[];
+};
+
+export type StorePaymentProvider = {
+  id: string;
+  is_enabled?: boolean;
+};
+
+export type StorePaymentProviderListResponse = {
+  payment_providers: StorePaymentProvider[];
+};
+
+export type StoreCreatePaymentCollectionResponse = {
+  payment_collection: {
+    id: string;
+  };
+};
+
+export type StoreCompleteCartResponse =
+  | {
+      type: "order";
+      order: {
+        id: string;
+      };
+    }
+  | {
+      type: "cart";
+      cart: {
+        id: string;
+      };
+      error: {
+        message?: string;
+        name?: string;
+        type?: string;
+      };
+    };

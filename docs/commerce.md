@@ -34,6 +34,12 @@ cd apps/commerce
 pnpm exec medusa db:setup
 ```
 
+Seed local commerce data (regions, shipping, products, API key):
+
+```bash
+pnpm seed
+```
+
 Start the server:
 
 ```bash
@@ -120,13 +126,28 @@ Compatibility fallback env names supported by the storefront fetch helper:
 - `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
 - `MEDUSA_PUBLISHABLE_KEY`
 
+### Optional fixed sales channel for inventory-aware product queries
+When product fields include `+variants.inventory_quantity`, Medusa may require a single sales-channel context.
+
+Set this in storefront env (for example `.env.local`) to force a stable sales channel:
+
+```
+NEXT_PUBLIC_COMMERCE_SALES_CHANNEL_ID=<your_sales_channel_id>
+```
+
+Compatibility fallback env name:
+- `COMMERCE_SALES_CHANNEL_ID`
+
+If not set, the storefront attempts to auto-resolve a single sales channel from store products.
+
 ### Fixed storefront region (Vietnam default)
 Storefront product fetches request calculated prices, so they always need a `region_id`.
 
 Region resolution priority in the storefront:
 1. `NEXT_PUBLIC_COMMERCE_REGION_ID` (or `COMMERCE_REGION_ID`) if set.
-2. A region matching Vietnam (`name` contains `Vietnam` or country `vn`).
-3. First available region from `/store/regions`.
+2. A region with country `vn`.
+3. A region matching Vietnam by name.
+4. First available region from `/store/regions`.
 
 Recommended `.env.local` override when you want a stable region binding:
 
@@ -152,3 +173,4 @@ See `docs/commerce/store-api-contract.md` for the Medusa Store API product/varia
 ## Troubleshooting
 - If you see `relation "...\" does not exist`, run `pnpm exec medusa db:setup` (or `db:migrate` + `db:sync-links`).
 - If you see `redisUrl not found`, set `REDIS_URL=redis://localhost:6379` and ensure Redis is running.
+- If storefront mock `Success` checkout shows `No shipping options are available for this cart...`, run `pnpm seed` from `apps/commerce` to seed local region/shipping data. If local data is heavily stale, run `pnpm db:reset`, then `pnpm db:up`, then `pnpm exec medusa db:setup`, then `pnpm seed`.
