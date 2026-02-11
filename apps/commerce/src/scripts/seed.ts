@@ -22,6 +22,7 @@ import {
   createTaxRegionsWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
+  updateRegionsWorkflow,
   updateStoresStep,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows";
@@ -118,11 +119,8 @@ export default async function seedDemoData({ container }: ExecArgs) {
       store_id: store.id,
       supported_currencies: [
         {
-          currency_code: "eur",
+          currency_code: "vnd",
           is_default: true,
-        },
-        {
-          currency_code: "usd",
         },
       ],
     },
@@ -147,6 +145,7 @@ export default async function seedDemoData({ container }: ExecArgs) {
       | {
           id: string;
           name?: string | null;
+          currency_code?: string | null;
           countries?: { iso_2?: string | null }[] | null;
         }[]
       | undefined) ?? []
@@ -159,6 +158,22 @@ export default async function seedDemoData({ container }: ExecArgs) {
   let region: { id: string };
   if (regionWithVietnamCountry) {
     region = { id: regionWithVietnamCountry.id };
+    if (regionWithVietnamCountry.currency_code?.toLowerCase() !== "vnd") {
+      await updateRegionsWorkflow(container).run({
+        input: {
+          selector: { id: regionWithVietnamCountry.id },
+          update: {
+            name: "Vietnam",
+            currency_code: "vnd",
+            countries,
+            payment_providers: ["pp_system_default"],
+          },
+        },
+      });
+      logger.info(
+        `Updated existing Vietnam region to VND: ${regionWithVietnamCountry.id}`
+      );
+    }
     logger.info(
       `Using existing Vietnam region for seed: ${regionWithVietnamCountry.id}`
     );
@@ -168,7 +183,7 @@ export default async function seedDemoData({ container }: ExecArgs) {
         regions: [
           {
             name: "Vietnam",
-            currency_code: "usd",
+            currency_code: "vnd",
             countries,
             payment_providers: ["pp_system_default"],
           },
@@ -357,11 +372,7 @@ export default async function seedDemoData({ container }: ExecArgs) {
           },
           prices: [
             {
-              currency_code: "usd",
-              amount: 10,
-            },
-            {
-              currency_code: "eur",
+              currency_code: "vnd",
               amount: 10,
             },
             {
@@ -395,11 +406,7 @@ export default async function seedDemoData({ container }: ExecArgs) {
           },
           prices: [
             {
-              currency_code: "usd",
-              amount: 10,
-            },
-            {
-              currency_code: "eur",
+              currency_code: "vnd",
               amount: 10,
             },
             {
@@ -570,11 +577,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -588,11 +595,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -606,11 +613,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -624,11 +631,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -642,11 +649,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -660,11 +667,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -678,11 +685,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -696,11 +703,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -746,11 +753,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -763,11 +770,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -780,11 +787,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -797,11 +804,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -847,11 +854,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -864,11 +871,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -881,11 +888,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -898,11 +905,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -948,11 +955,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -965,11 +972,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -982,11 +989,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -999,11 +1006,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
               prices: [
                 {
                   amount: 10,
-                  currency_code: "eur",
+                  currency_code: "vnd",
                 },
                 {
                   amount: 15,
-                  currency_code: "usd",
+                  currency_code: "vnd",
                 },
               ],
             },
@@ -1044,3 +1051,4 @@ export default async function seedDemoData({ container }: ExecArgs) {
 
   logger.info("Finished seeding inventory levels data.");
 }
+

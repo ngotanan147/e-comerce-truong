@@ -15,8 +15,6 @@ const PRODUCT_SALES_CHANNEL_DISCOVERY_FIELDS = "id,*sales_channels";
 let cachedRegion: StoreRegion | null = null;
 let cachedSalesChannelId: string | null = null;
 let hasResolvedSalesChannel = false;
-const VIETNAM_COUNTRY_CODE = "vn";
-const VIETNAM_REGION_NAME = "vietnam";
 
 function getCommerceBaseUrl() {
   return (
@@ -37,11 +35,17 @@ function getStorePublishableKey() {
 }
 
 function getFixedRegionId() {
-  return (
+  const regionId =
     process.env.NEXT_PUBLIC_COMMERCE_REGION_ID ??
-    process.env.COMMERCE_REGION_ID ??
-    null
-  );
+    process.env.COMMERCE_REGION_ID;
+
+  if (!regionId?.trim()) {
+    throw new Error(
+      "Missing fixed commerce region ID. Set NEXT_PUBLIC_COMMERCE_REGION_ID (or COMMERCE_REGION_ID) for Vietnam-only mode."
+    );
+  }
+
+  return regionId.trim();
 }
 
 function getFixedSalesChannelId() {
@@ -52,37 +56,16 @@ function getFixedSalesChannelId() {
   );
 }
 
-function hasVietnamCountry(region: StoreRegion) {
-  return (region.countries ?? []).some(
-    (country) =>
-      (country.iso_2 ?? "").trim().toLowerCase() === VIETNAM_COUNTRY_CODE
-  );
-}
-
-function isVietnamRegion(region: StoreRegion) {
-  const hasVietnamName = (region.name ?? "")
-    .trim()
-    .toLowerCase()
-    .includes(VIETNAM_REGION_NAME);
-
-  const hasVietnamCountryMatch = hasVietnamCountry(region);
-
-  return hasVietnamName || hasVietnamCountryMatch;
-}
-
 async function resolveRegionId(explicitRegionId?: string | null) {
-  if (explicitRegionId) {
-    return explicitRegionId;
-  }
+  const fixedRegionId = getFixedRegionId();
 
-  const region = await getDefaultRegion();
-  if (!region?.id) {
+  if (explicitRegionId && explicitRegionId !== fixedRegionId) {
     throw new Error(
-      "No store region available. Set NEXT_PUBLIC_COMMERCE_REGION_ID (or COMMERCE_REGION_ID) or seed a Vietnam region."
+      `Region override is not allowed in Vietnam-only mode. Expected ${fixedRegionId}, received ${explicitRegionId}.`
     );
   }
 
-  return region.id;
+  return fixedRegionId;
 }
 
 function getDistinctSalesChannelIds(
@@ -185,35 +168,25 @@ async function fetchStoreJson<T>(path: string, init?: RequestInit) {
 
 export async function getDefaultRegion() {
   if (cachedRegion) return cachedRegion;
+
   const data = await fetchStoreJson<{ regions: StoreRegion[] }>(
     "/store/regions?limit=100"
   );
 
   const regions = data.regions ?? [];
   if (!regions.length) {
-    cachedRegion = null;
-    return cachedRegion;
+    throw new Error("No store regions available from commerce API.");
   }
 
   const fixedRegionId = getFixedRegionId();
-  if (fixedRegionId) {
-    const matchedById = regions.find((region) => region.id === fixedRegionId);
-    if (matchedById) {
-      cachedRegion = matchedById;
-      return cachedRegion;
-    }
+  const matchedById = regions.find((region) => region.id === fixedRegionId);
+  if (!matchedById) {
+    throw new Error(
+      `Configured region ${fixedRegionId} was not found in /store/regions.`
+    );
   }
 
-  const vietnamRegionByCountry = regions.find((region) =>
-    hasVietnamCountry(region)
-  );
-  if (vietnamRegionByCountry) {
-    cachedRegion = vietnamRegionByCountry;
-    return cachedRegion;
-  }
-
-  const vietnamRegion = regions.find((region) => isVietnamRegion(region));
-  cachedRegion = vietnamRegion ?? regions[0] ?? null;
+  cachedRegion = matchedById;
   return cachedRegion;
 }
 

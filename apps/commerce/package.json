@@ -15,6 +15,7 @@
   "scripts": {
     "build": "medusa build",
     "seed": "medusa exec ./src/scripts/seed.ts",
+    "vietnam:enforce": "medusa exec ./src/scripts/enforce-vietnam-only.ts",
     "start": "medusa start",
     "dev": "medusa develop",
     "test:integration:http": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --silent=false --runInBand --forceExit --testMatch \"**/integration-tests/http/*.spec.[jt]s\"",
