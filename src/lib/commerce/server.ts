@@ -9,7 +9,7 @@ import type {
 import { normalizeHandle } from "./utils";
 
 const PRODUCT_FIELDS =
-  "*variants.calculated_price,+variants.inventory_quantity,*options,+thumbnail,*images";
+  "*variants.calculated_price,*variants.prices,+variants.inventory_quantity,*options,+thumbnail,*images";
 const PRODUCT_SALES_CHANNEL_DISCOVERY_FIELDS = "id,*sales_channels";
 
 let cachedRegion: StoreRegion | null = null;

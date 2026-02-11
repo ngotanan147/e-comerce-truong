@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { formatPrice } from "@/lib/commerce/utils";
+import type { StoreProductVariant } from "@/lib/commerce/types";
+import { formatPrice, getVariantPriceAmount } from "@/lib/commerce/utils";
 import {
   getStorefrontCartItemCount,
   getStorefrontCartSubtotal,
@@ -11,10 +12,110 @@ import {
   removeStorefrontCartItem,
   setStorefrontCartItemQuantity,
   subscribeToStorefrontCart,
+  writeStorefrontCart,
   type StorefrontCartItem,
 } from "@/lib/storefront-cart";
 import { MockPaymentPanel } from "@/features/cart/components/mock-payment-panel";
 import { EmptyState } from "@/shared/components/empty-state";
+
+const CART_PRICE_LOOKUP_FIELDS = "*variants.id,*variants.calculated_price,*variants.prices";
+const CART_PRICE_LOOKUP_LIMIT = "100";
+
+type StoreProductVariantPriceLookupResponse = {
+  products?:
+    | {
+        variants?: StoreProductVariant[] | null;
+      }[]
+    | null;
+};
+
+type VariantPriceValue = {
+  amount: number;
+  currencyCode: string;
+};
+
+function getCommerceBaseUrl() {
+  return (
+    process.env.NEXT_PUBLIC_COMMERCE_URL ??
+    process.env.COMMERCE_URL ??
+    "http://localhost:9000"
+  );
+}
+
+function getStorePublishableKey() {
+  return (
+    process.env.NEXT_PUBLIC_COMMERCE_PUBLISHABLE_KEY ??
+    process.env.COMMERCE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY ??
+    process.env.MEDUSA_PUBLISHABLE_KEY ??
+    null
+  );
+}
+
+async function fetchMissingVariantPrices(
+  variantIds: string[],
+  fallbackCurrencyByVariant: Record<string, string>
+) {
+  if (!variantIds.length) {
+    return new Map<string, VariantPriceValue>();
+  }
+
+  const publishableKey = getStorePublishableKey();
+  if (!publishableKey) {
+    return new Map<string, VariantPriceValue>();
+  }
+
+  const params = new URLSearchParams({
+    limit: CART_PRICE_LOOKUP_LIMIT,
+    offset: "0",
+    fields: CART_PRICE_LOOKUP_FIELDS,
+  });
+
+  const response = await fetch(
+    `${getCommerceBaseUrl()}/store/products?${params.toString()}`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "x-publishable-api-key": publishableKey,
+      },
+      cache: "no-store",
+      credentials: "include",
+    }
+  );
+
+  if (!response.ok) {
+    return new Map<string, VariantPriceValue>();
+  }
+
+  const payload =
+    (await response.json()) as StoreProductVariantPriceLookupResponse;
+  const remainingIds = new Set(variantIds);
+  const priceByVariant = new Map<string, VariantPriceValue>();
+
+  for (const product of payload.products ?? []) {
+    for (const variant of product.variants ?? []) {
+      const variantId = variant.id?.trim();
+      if (!variantId || !remainingIds.has(variantId)) {
+        continue;
+      }
+
+      const fallbackCurrency =
+        fallbackCurrencyByVariant[variantId] ?? "USD";
+      const price = getVariantPriceAmount(variant, fallbackCurrency);
+      if (price) {
+        priceByVariant.set(variantId, price);
+      }
+      remainingIds.delete(variantId);
+
+      if (!remainingIds.size) {
+        return priceByVariant;
+      }
+    }
+  }
+
+  return priceByVariant;
+}
 
 function getItemTitle(item: StorefrontCartItem) {
   return item.productTitle ?? "Product";
@@ -49,6 +150,8 @@ function getLineTotal(item: StorefrontCartItem) {
 
 export function CartPageClient() {
   const [items, setItems] = useState<StorefrontCartItem[]>([]);
+  const [hydratedMissingPriceSignature, setHydratedMissingPriceSignature] =
+    useState<string>("");
 
   useEffect(() => {
     setItems(readStorefrontCart());
@@ -75,6 +178,92 @@ export function CartPageClient() {
         ?.unitPriceCurrencyCode ?? "USD",
     [items]
   );
+  const missingPriceVariantIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          items
+            .filter((item) => item.unitPriceAmount == null)
+            .map((item) => item.variantId.trim())
+            .filter(Boolean)
+        )
+      ).sort(),
+    [items]
+  );
+  const missingPriceSignature = useMemo(
+    () => missingPriceVariantIds.join("|"),
+    [missingPriceVariantIds]
+  );
+
+  useEffect(() => {
+    if (!missingPriceVariantIds.length) {
+      return;
+    }
+
+    if (hydratedMissingPriceSignature === missingPriceSignature) {
+      return;
+    }
+
+    let cancelled = false;
+
+    (async () => {
+      const fallbackCurrencyByVariant = items.reduce<Record<string, string>>(
+        (acc, item) => {
+          const variantId = item.variantId.trim();
+          if (!variantId || acc[variantId]) {
+            return acc;
+          }
+
+          acc[variantId] = item.unitPriceCurrencyCode ?? "USD";
+          return acc;
+        },
+        {}
+      );
+
+      const resolvedPrices = await fetchMissingVariantPrices(
+        missingPriceVariantIds,
+        fallbackCurrencyByVariant
+      );
+
+      if (cancelled) {
+        return;
+      }
+
+      let hasUpdates = false;
+      const nextItems = items.map((item) => {
+        if (item.unitPriceAmount != null) {
+          return item;
+        }
+
+        const resolvedPrice = resolvedPrices.get(item.variantId.trim());
+        if (!resolvedPrice) {
+          return item;
+        }
+
+        hasUpdates = true;
+        return {
+          ...item,
+          unitPriceAmount: resolvedPrice.amount,
+          unitPriceCurrencyCode: resolvedPrice.currencyCode,
+        };
+      });
+
+      setHydratedMissingPriceSignature(missingPriceSignature);
+
+      if (hasUpdates) {
+        writeStorefrontCart(nextItems);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    hydratedMissingPriceSignature,
+    items,
+    missingPriceSignature,
+    missingPriceVariantIds,
+  ]);
 
   if (!items.length) {
     return (

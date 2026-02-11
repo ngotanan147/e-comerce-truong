@@ -4,6 +4,7 @@ import type {
   StoreProductOption,
   StoreProductVariant,
   StoreProductVariantOption,
+  StoreVariantPrice,
 } from "./types";
 
 type PriceAmount = {
@@ -119,30 +120,103 @@ export function isOptionValueAvailable(
 }
 
 function extractCalculatedPrice(
-  calculatedPrice?: StoreCalculatedPrice | number | null
+  calculatedPrice?: StoreCalculatedPrice | number | string | null
 ): { amount: number; currencyCode?: string | null } | null {
-  if (typeof calculatedPrice === "number") {
+  if (typeof calculatedPrice === "number" && Number.isFinite(calculatedPrice)) {
     return { amount: calculatedPrice };
   }
 
-  if (!calculatedPrice) return null;
+  if (
+    typeof calculatedPrice === "string" &&
+    calculatedPrice.trim()
+  ) {
+    const parsed = Number(calculatedPrice);
+    if (Number.isFinite(parsed)) {
+      return { amount: parsed };
+    }
+  }
 
-  const amount =
+  if (typeof calculatedPrice !== "object" || calculatedPrice === null) {
+    return null;
+  }
+
+  const rawAmount =
     calculatedPrice.calculated_amount ??
     calculatedPrice.calculated_price ??
     calculatedPrice.amount ??
     calculatedPrice.original_amount;
 
-  if (amount == null) return null;
+  if (rawAmount == null) return null;
+
+  const amount =
+    typeof rawAmount === "number"
+      ? rawAmount
+      : Number(String(rawAmount).trim());
+
+  if (!Number.isFinite(amount)) return null;
 
   return { amount, currencyCode: calculatedPrice.currency_code };
+}
+
+function extractVariantPrice(
+  prices: StoreVariantPrice[] | null | undefined,
+  fallbackCurrency: string
+) {
+  if (!prices?.length) {
+    return null;
+  }
+
+  const fallback = fallbackCurrency.trim().toLowerCase();
+  const validPrices = prices
+    .map((price) => {
+      const rawAmount = price.amount;
+      if (rawAmount == null) {
+        return null;
+      }
+
+      const amount =
+        typeof rawAmount === "number"
+          ? rawAmount
+          : Number(String(rawAmount).trim());
+      if (!Number.isFinite(amount)) {
+        return null;
+      }
+
+      const currencyCode =
+        typeof price.currency_code === "string" &&
+        price.currency_code.trim()
+          ? price.currency_code
+          : null;
+
+      return { amount, currencyCode };
+    })
+    .filter(
+      (price): price is { amount: number; currencyCode: string | null } =>
+        Boolean(price)
+    );
+
+  if (!validPrices.length) {
+    return null;
+  }
+
+  const matchingCurrency = validPrices.find(
+    (price) => (price.currencyCode ?? "").toLowerCase() === fallback
+  );
+  if (matchingCurrency) {
+    return matchingCurrency;
+  }
+
+  return validPrices[0];
 }
 
 export function getVariantPriceAmount(
   variant: StoreProductVariant,
   fallbackCurrency: string
 ): PriceAmount | null {
-  const extracted = extractCalculatedPrice(variant.calculated_price);
+  const extracted =
+    extractCalculatedPrice(variant.calculated_price) ??
+    extractVariantPrice(variant.prices, fallbackCurrency);
+
   if (!extracted) return null;
 
   return {

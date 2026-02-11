@@ -43,11 +43,18 @@ export type StoreProductVariantOption = {
 };
 
 export type StoreCalculatedPrice = {
-  calculated_amount?: number | null;
-  calculated_price?: number | null;
-  original_amount?: number | null;
-  amount?: number | null;
+  calculated_amount?: number | string | null;
+  calculated_price?: number | string | null;
+  original_amount?: number | string | null;
+  amount?: number | string | null;
   currency_code?: string | null;
+};
+
+export type StoreVariantPrice = {
+  amount?: number | string | null;
+  currency_code?: string | null;
+  min_quantity?: number | null;
+  max_quantity?: number | null;
 };
 
 export type StoreProductVariant = {
@@ -55,6 +62,7 @@ export type StoreProductVariant = {
   title?: string | null;
   options?: StoreProductVariantOption[] | null;
   calculated_price?: StoreCalculatedPrice | number | null;
+  prices?: StoreVariantPrice[] | null;
   inventory_quantity?: number | null;
   manage_inventory?: boolean | null;
   allow_backorder?: boolean | null;

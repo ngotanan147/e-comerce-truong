@@ -15,8 +15,11 @@ const DEFAULT_PROVIDER_ID = "pp_system_default";
 const DEFAULT_MOCK_CUSTOMER_EMAIL = "mock-checkout@example.com";
 const VIETNAM_COUNTRY_CODE = "vn";
 const VIETNAM_REGION_NAME = "vietnam";
+const VIETNAM_CURRENCY_CODE = "vnd";
 const PRODUCT_SALES_CHANNEL_DISCOVERY_FIELDS = "id,*sales_channels";
 const PRODUCT_SALES_CHANNEL_DISCOVERY_LIMIT = "50";
+const CHECKOUT_PRICE_DISCOVERY_FIELDS = "*variants.id,*variants.calculated_price";
+const CHECKOUT_PRICE_DISCOVERY_LIMIT = 100;
 
 type StorefrontRequestOptions = {
   method?: "GET" | "POST";
@@ -198,7 +201,99 @@ function isVietnamRegion(region: StoreRegion) {
   return hasVietnamName || hasVietnamCountryMatch;
 }
 
-async function resolveRegion() {
+function normalizeCurrencyCode(value?: string | null) {
+  const normalized = value?.trim().toLowerCase();
+  return normalized ? normalized : null;
+}
+
+function isVietnamCurrencyRegion(region: StoreRegion) {
+  return (
+    normalizeCurrencyCode(region.currency_code) === VIETNAM_CURRENCY_CODE
+  );
+}
+
+function hasRegionCountries(region: StoreRegion) {
+  return (region.countries ?? []).length > 0;
+}
+
+function getPreferredCartCurrencyCode(items: StorefrontCartItem[]) {
+  const scoreByCurrency = new Map<string, number>();
+
+  for (const item of items) {
+    const currencyCode = normalizeCurrencyCode(item.unitPriceCurrencyCode);
+    if (!currencyCode) {
+      continue;
+    }
+
+    const quantity = Math.max(1, Math.floor(item.quantity ?? 1));
+    scoreByCurrency.set(
+      currencyCode,
+      (scoreByCurrency.get(currencyCode) ?? 0) + quantity
+    );
+  }
+
+  let preferred: string | null = null;
+  let topScore = 0;
+
+  for (const [currencyCode, score] of scoreByCurrency.entries()) {
+    if (score > topScore) {
+      preferred = currencyCode;
+      topScore = score;
+    }
+  }
+
+  return preferred;
+}
+
+function hasCalculatedPriceAmount(
+  calculatedPrice: unknown
+): calculatedPrice is
+  | number
+  | string
+  | {
+      calculated_amount?: unknown;
+      calculated_price?: unknown;
+      amount?: unknown;
+      original_amount?: unknown;
+    } {
+  if (typeof calculatedPrice === "number") {
+    return Number.isFinite(calculatedPrice);
+  }
+
+  if (typeof calculatedPrice === "string") {
+    const normalized = calculatedPrice.trim();
+    return normalized.length > 0 && Number.isFinite(Number(normalized));
+  }
+
+  if (!calculatedPrice || typeof calculatedPrice !== "object") {
+    return false;
+  }
+
+  const priceShape = calculatedPrice as {
+    calculated_amount?: unknown;
+    calculated_price?: unknown;
+    amount?: unknown;
+    original_amount?: unknown;
+  };
+  const rawAmount =
+    priceShape.calculated_amount ??
+    priceShape.calculated_price ??
+    priceShape.amount ??
+    priceShape.original_amount;
+
+  if (typeof rawAmount === "number") {
+    return Number.isFinite(rawAmount);
+  }
+
+  if (typeof rawAmount === "string") {
+    const normalized = rawAmount.trim();
+    return normalized.length > 0 && Number.isFinite(Number(normalized));
+  }
+
+  return false;
+}
+
+async function resolveRegion(preferredCurrencyCode?: string | null) {
   const response = await requestStorefront<{ regions: StoreRegion[] }>(
     "/store/regions?limit=100"
   );
@@ -214,6 +309,34 @@ async function resolveRegion() {
     if (fixedRegion) {
       return fixedRegion;
     }
+  }
+
+  const preferredCurrency = normalizeCurrencyCode(preferredCurrencyCode);
+  if (preferredCurrency) {
+    const byCurrencyAndCountry = regions.find(
+      (region) =>
+        normalizeCurrencyCode(region.currency_code) === preferredCurrency &&
+        hasVietnamCountry(region)
+    );
+    if (byCurrencyAndCountry) {
+      return byCurrencyAndCountry;
+    }
+
+    const byCurrency = regions.find(
+      (region) =>
+        normalizeCurrencyCode(region.currency_code) === preferredCurrency &&
+        hasRegionCountries(region)
+    );
+    if (byCurrency) {
+      return byCurrency;
+    }
+  }
+
+  const vietnamByCurrencyAndCountry = regions.find(
+    (region) => isVietnamCurrencyRegion(region) && hasVietnamCountry(region)
+  );
+  if (vietnamByCurrencyAndCountry) {
+    return vietnamByCurrencyAndCountry;
   }
 
   const vietnamRegionByCountry = regions.find((region) =>
@@ -333,8 +456,83 @@ function normalizeCartItems(items: StorefrontCartItem[]) {
   }, []);
 }
 
-async function addLineItems(cartId: string, items: StorefrontCartItem[]) {
-  const lineItems = normalizeCartItems(items);
+async function findVariantsMissingRegionPrices(
+  regionId: string,
+  lineItems: StoreCreateCartLineItemInput[],
+  salesChannelId?: string | null
+) {
+  const unresolvedVariantIds = new Set(
+    lineItems
+      .map((lineItem) => lineItem.variant_id.trim())
+      .filter((variantId) => Boolean(variantId))
+  );
+
+  if (!unresolvedVariantIds.size) {
+    return [];
+  }
+
+  let offset = 0;
+  while (unresolvedVariantIds.size) {
+    const params = new URLSearchParams({
+      limit: String(CHECKOUT_PRICE_DISCOVERY_LIMIT),
+      offset: String(offset),
+      fields: CHECKOUT_PRICE_DISCOVERY_FIELDS,
+      region_id: regionId,
+    });
+
+    if (salesChannelId?.trim()) {
+      params.set("sales_channel_id", salesChannelId.trim());
+    }
+
+    const response = await requestStorefront<{
+      products?:
+        | {
+            variants?:
+              | {
+                  id?: string | null;
+                  calculated_price?: unknown;
+                }[]
+              | null;
+          }[]
+        | null;
+    }>(`/store/products?${params.toString()}`);
+
+    const products = response.products ?? [];
+    if (!products.length) {
+      break;
+    }
+
+    for (const product of products) {
+      for (const variant of product.variants ?? []) {
+        const variantId = variant.id?.trim();
+        if (!variantId || !unresolvedVariantIds.has(variantId)) {
+          continue;
+        }
+
+        if (hasCalculatedPriceAmount(variant.calculated_price)) {
+          unresolvedVariantIds.delete(variantId);
+        }
+
+        if (!unresolvedVariantIds.size) {
+          return [];
+        }
+      }
+    }
+
+    if (products.length < CHECKOUT_PRICE_DISCOVERY_LIMIT) {
+      break;
+    }
+
+    offset += CHECKOUT_PRICE_DISCOVERY_LIMIT;
+  }
+
+  return Array.from(unresolvedVariantIds);
+}
+
+async function addLineItems(
+  cartId: string,
+  lineItems: StoreCreateCartLineItemInput[]
+) {
   if (!lineItems.length) {
     throw new Error("Your cart has no valid items for checkout.");
   }
@@ -489,10 +687,32 @@ async function completeCart(cartId: string) {
 export async function executeMockPaymentCheckout(
   input: MockPaymentCheckoutInput
 ): Promise<MockPaymentCheckoutResult> {
-  const region = await resolveRegion();
+  const lineItems = normalizeCartItems(input.items);
+  if (!lineItems.length) {
+    throw new Error("Your cart has no valid items for checkout.");
+  }
+
+  const preferredCurrencyCode = getPreferredCartCurrencyCode(input.items);
+  const region = await resolveRegion(preferredCurrencyCode);
   const salesChannelId = await resolveSalesChannelId(region.id);
+  const variantIdsWithoutPricing = await findVariantsMissingRegionPrices(
+    region.id,
+    lineItems,
+    salesChannelId
+  );
+  if (variantIdsWithoutPricing.length) {
+    const currencyCode =
+      normalizeCurrencyCode(region.currency_code)?.toUpperCase() ??
+      "UNKNOWN";
+    throw new Error(
+      `Some cart variants don't have prices for region ${region.name ?? region.id} (${currencyCode}): ${variantIdsWithoutPricing.join(
+        ", "
+      )}.`
+    );
+  }
+
   const cartId = await createCart(region, salesChannelId);
-  await addLineItems(cartId, input.items);
+  await addLineItems(cartId, lineItems);
 
   if (input.mockState === "success") {
     await addShippingMethod(cartId);
