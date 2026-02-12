@@ -10,11 +10,8 @@ import { normalizeHandle } from "./utils";
 
 const PRODUCT_FIELDS =
   "*variants.calculated_price,*variants.prices,+variants.inventory_quantity,*options,+thumbnail,*images";
-const PRODUCT_SALES_CHANNEL_DISCOVERY_FIELDS = "id,*sales_channels";
 
 let cachedRegion: StoreRegion | null = null;
-let cachedSalesChannelId: string | null = null;
-let hasResolvedSalesChannel = false;
 
 function getCommerceBaseUrl() {
   return (
@@ -68,70 +65,64 @@ async function resolveRegionId(explicitRegionId?: string | null) {
   return fixedRegionId;
 }
 
-function getDistinctSalesChannelIds(
-  products:
-    | {
-        sales_channels?:
-          | {
-              id?: string | null;
-            }[]
-          | null;
-      }[]
-    | null
-    | undefined
-) {
-  const ids = new Set<string>();
+type StoreApiErrorPayload = {
+  type?: unknown;
+  message?: unknown;
+  errors?: unknown;
+};
 
-  for (const product of products ?? []) {
-    for (const channel of product.sales_channels ?? []) {
-      const id = channel.id?.trim();
-      if (id) {
-        ids.add(id);
-      }
-    }
+class StoreApiError extends Error {
+  status: number;
+  path: string;
+  type: string | null;
+
+  constructor(input: {
+    status: number;
+    path: string;
+    message: string;
+    type?: string | null;
+  }) {
+    super(input.message);
+    this.name = "StoreApiError";
+    this.status = input.status;
+    this.path = input.path;
+    this.type = input.type ?? null;
   }
-
-  return Array.from(ids);
 }
 
-async function resolveSalesChannelId(regionId: string) {
-  const fixedSalesChannelId = getFixedSalesChannelId()?.trim();
-  if (fixedSalesChannelId) {
-    return fixedSalesChannelId;
-  }
-
-  if (hasResolvedSalesChannel) {
-    return cachedSalesChannelId;
-  }
+async function parseStoreApiError(response: Response) {
+  const text = await response.text();
+  const fallback = text.trim() || `Request failed (${response.status}).`;
 
   try {
-    const params = new URLSearchParams({
-      limit: "20",
-      offset: "0",
-      fields: PRODUCT_SALES_CHANNEL_DISCOVERY_FIELDS,
-      region_id: regionId,
-    });
+    const payload = JSON.parse(text) as StoreApiErrorPayload;
+    const message =
+      typeof payload.message === "string" && payload.message.trim()
+        ? payload.message.trim()
+        : fallback;
+    const type =
+      typeof payload.type === "string" && payload.type.trim()
+        ? payload.type.trim()
+        : null;
 
-    const data = await fetchStoreJson<
-      StoreListResponse<{
-        id: string;
-        sales_channels?:
-          | {
-              id?: string | null;
-            }[]
-          | null;
-      }>
-    >(`/store/products?${params.toString()}`);
-
-    const uniqueChannelIds = getDistinctSalesChannelIds(data.products);
-    cachedSalesChannelId =
-      uniqueChannelIds.length === 1 ? uniqueChannelIds[0] : null;
+    return { message, type };
   } catch {
-    cachedSalesChannelId = null;
+    return { message: fallback, type: null };
   }
+}
 
-  hasResolvedSalesChannel = true;
-  return cachedSalesChannelId;
+function isInvalidSalesChannelForPublishableKeyError(error: unknown) {
+  if (!(error instanceof StoreApiError)) return false;
+  if (error.status !== 400) return false;
+
+  const normalizedMessage = error.message.toLowerCase();
+  const normalizedType = (error.type ?? "").toLowerCase();
+
+  return (
+    normalizedType === "invalid_data" &&
+    normalizedMessage.includes("sales channel") &&
+    normalizedMessage.includes("publishable key")
+  );
 }
 
 async function fetchStoreJson<T>(path: string, init?: RequestInit) {
@@ -160,7 +151,13 @@ async function fetchStoreJson<T>(path: string, init?: RequestInit) {
   });
 
   if (!response.ok) {
-    throw new Error(`Store API error (${response.status}) for ${path}`);
+    const { message, type } = await parseStoreApiError(response);
+    throw new StoreApiError({
+      status: response.status,
+      path,
+      type,
+      message: `Store API error (${response.status}) for ${path}: ${message}`,
+    });
   }
 
   return (await response.json()) as T;
@@ -242,7 +239,7 @@ export async function listProducts(options?: {
 }) {
   const regionId = await resolveRegionId(options?.regionId);
   const salesChannelId =
-    options?.salesChannelId?.trim() || (await resolveSalesChannelId(regionId));
+    options?.salesChannelId?.trim() || getFixedSalesChannelId()?.trim() || null;
   const params = new URLSearchParams({
     limit: String(options?.limit ?? 100),
     offset: "0",
@@ -262,16 +259,26 @@ export async function listProducts(options?: {
     params.append("category_id[]", options.categoryId);
   }
 
-  const data = await fetchStoreJson<StoreListResponse<StoreProduct>>(
-    `/store/products?${params.toString()}`
-  );
+  const requestPath = () => `/store/products?${params.toString()}`;
+
+  let data: StoreListResponse<StoreProduct>;
+  try {
+    data = await fetchStoreJson<StoreListResponse<StoreProduct>>(requestPath());
+  } catch (error) {
+    if (salesChannelId && isInvalidSalesChannelForPublishableKeyError(error)) {
+      params.delete("sales_channel_id");
+      data = await fetchStoreJson<StoreListResponse<StoreProduct>>(requestPath());
+    } else {
+      throw error;
+    }
+  }
 
   return data.products ?? [];
 }
 
 export async function getProductByHandle(handle: string, regionId?: string) {
   const resolvedRegionId = await resolveRegionId(regionId);
-  const salesChannelId = await resolveSalesChannelId(resolvedRegionId);
+  const salesChannelId = getFixedSalesChannelId()?.trim() || null;
   const params = new URLSearchParams({
     handle,
     limit: "1",
@@ -283,9 +290,19 @@ export async function getProductByHandle(handle: string, regionId?: string) {
     params.set("sales_channel_id", salesChannelId);
   }
 
-  const data = await fetchStoreJson<StoreListResponse<StoreProduct>>(
-    `/store/products?${params.toString()}`
-  );
+  const requestPath = () => `/store/products?${params.toString()}`;
+
+  let data: StoreListResponse<StoreProduct>;
+  try {
+    data = await fetchStoreJson<StoreListResponse<StoreProduct>>(requestPath());
+  } catch (error) {
+    if (salesChannelId && isInvalidSalesChannelForPublishableKeyError(error)) {
+      params.delete("sales_channel_id");
+      data = await fetchStoreJson<StoreListResponse<StoreProduct>>(requestPath());
+    } else {
+      throw error;
+    }
+  }
 
   return data.products?.[0] ?? null;
 }

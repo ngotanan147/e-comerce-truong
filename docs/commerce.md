@@ -146,6 +146,17 @@ Compatibility fallback env name:
 
 If not set, the storefront attempts to auto-resolve a single sales channel from store products.
 
+### Homepage product fetching (SSR vs Network tab)
+The storefront homepage product grid is rendered server-side (SSR) using `src/lib/commerce/server.ts`. That means the `/store/products` request runs on the Next.js server process and typically **won't appear in the browser DevTools Network tab**.
+
+To debug product visibility:
+- Check the terminal output of `pnpm dev` (storefront) for any commerce fetch errors.
+- Or call the Store API directly with curl to confirm product `count` under the configured `region_id`.
+
+If you set `NEXT_PUBLIC_COMMERCE_SALES_CHANNEL_ID` and see an error like `Requested sales channel is not part of the publishable key`, either:
+- remove `NEXT_PUBLIC_COMMERCE_SALES_CHANNEL_ID` (recommended unless you need it), or
+- link your publishable key to that sales channel in Medusa Admin (API Keys / Publishable Keys).
+
 ### Fixed storefront region (Vietnam-only mode)
 Storefront product fetches request calculated prices, so they always need a `region_id`.
 
