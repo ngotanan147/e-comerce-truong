@@ -94,6 +94,18 @@ async function parseApiError(response: Response) {
   return bodyText.trim();
 }
 
+function isInvalidSalesChannelForPublishableKeyMessage(message: unknown) {
+  if (typeof message !== "string") {
+    return false;
+  }
+
+  const normalizedMessage = message.toLowerCase();
+  return (
+    normalizedMessage.includes("sales channel") &&
+    normalizedMessage.includes("publishable key")
+  );
+}
+
 async function requestStorefront<T>(
   path: string,
   options: StorefrontRequestOptions = {}
@@ -341,21 +353,37 @@ async function createCart(region: StoreRegion, salesChannelId?: string | null) {
     region.countries?.[0]?.iso_2?.trim().toLowerCase() ??
     (isVietnamRegion(region) ? VIETNAM_COUNTRY_CODE : "us");
   const address = buildMockAddress(countryCode);
-  const payload: StoreCreateCartInput = {
-    region_id: region.id,
-    sales_channel_id: salesChannelId ?? undefined,
-    email: DEFAULT_MOCK_CUSTOMER_EMAIL,
-    shipping_address: address,
-    billing_address: address,
-  };
+  const requestCartCreation = (resolvedSalesChannelId: string | null) => {
+    const payload: StoreCreateCartInput = {
+      region_id: region.id,
+      sales_channel_id: resolvedSalesChannelId ?? undefined,
+      email: DEFAULT_MOCK_CUSTOMER_EMAIL,
+      shipping_address: address,
+      billing_address: address,
+    };
 
-  const response = await requestStorefront<StoreCreateCartResponse>(
-    "/store/carts",
-    {
+    return requestStorefront<StoreCreateCartResponse>("/store/carts", {
       method: "POST",
       body: payload,
+    });
+  };
+
+  let response: StoreCreateCartResponse;
+  const normalizedSalesChannelId = salesChannelId?.trim() || null;
+
+  try {
+    response = await requestCartCreation(normalizedSalesChannelId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (
+      normalizedSalesChannelId &&
+      isInvalidSalesChannelForPublishableKeyMessage(message)
+    ) {
+      response = await requestCartCreation(null);
+    } else {
+      throw error;
     }
-  );
+  }
 
   if (!response?.cart?.id) {
     throw new Error("Could not create checkout cart.");
@@ -397,6 +425,7 @@ async function findVariantsMissingRegionPrices(
   }
 
   let offset = 0;
+  let activeSalesChannelId = salesChannelId?.trim() || null;
   while (unresolvedVariantIds.size) {
     const params = new URLSearchParams({
       limit: String(CHECKOUT_PRICE_DISCOVERY_LIMIT),
@@ -405,11 +434,11 @@ async function findVariantsMissingRegionPrices(
       region_id: regionId,
     });
 
-    if (salesChannelId?.trim()) {
-      params.set("sales_channel_id", salesChannelId.trim());
+    if (activeSalesChannelId) {
+      params.set("sales_channel_id", activeSalesChannelId);
     }
 
-    const response = await requestStorefront<{
+    let response: {
       products?:
         | {
             variants?:
@@ -420,7 +449,33 @@ async function findVariantsMissingRegionPrices(
               | null;
           }[]
         | null;
-    }>(`/store/products?${params.toString()}`);
+    };
+
+    try {
+      response = await requestStorefront<{
+        products?:
+          | {
+              variants?:
+                | {
+                    id?: string | null;
+                    calculated_price?: unknown;
+                  }[]
+                | null;
+            }[]
+          | null;
+      }>(`/store/products?${params.toString()}`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (
+        activeSalesChannelId &&
+        isInvalidSalesChannelForPublishableKeyMessage(message)
+      ) {
+        activeSalesChannelId = null;
+        continue;
+      }
+
+      throw error;
+    }
 
     const products = response.products ?? [];
     if (!products.length) {
